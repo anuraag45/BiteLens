@@ -31,8 +31,19 @@ export function initScanStudio() {
   bindLanguageSelector();
   bindGuidedLab();
 
-  // Load initial preset (Kurkure or Oats)
-  loadSampleProduct('kurkure-masala-munch');
+}
+
+let requestNumber = 0;
+function beginScan() {
+  currentAnalysisResult = null;
+  document.getElementById('scan-dossier-card').style.display = 'none';
+  document.getElementById('ocr-progress-container').style.display = 'none';
+  const preview = document.getElementById('annotated-image-container');
+  const previous = preview.querySelector('img');
+  if (previous) URL.revokeObjectURL(previous.src);
+  preview.replaceChildren();
+  preview.style.display = 'none';
+  return ++requestNumber;
 }
 
 /**
@@ -55,8 +66,10 @@ function bindManualBarcodeEntry() {
       decodeBtn.textContent = 'Decoding...';
     }
 
+    const request = beginScan();
     try {
       const result = await lookupBarcodeTelemetry(code);
+      if (request !== requestNumber) return;
       if (result) {
         renderAnalysisDossier({
           origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
@@ -156,6 +169,7 @@ function bindImageUpload() {
     fileInput.addEventListener('change', async (e) => {
       if (e.target.files && e.target.files[0]) {
         processUploadedImage(e.target.files[0]);
+        e.target.value = "";
       }
     });
   }
@@ -179,6 +193,11 @@ function bindImageUpload() {
 }
 
 async function processUploadedImage(file) {
+  const request = beginScan();
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 12 * 1024 * 1024) {
+    alert("Choose a JPG, PNG or WebP label up to 12 MB.");
+    return;
+  }
   const progressBar = document.getElementById('ocr-progress-bar');
   const progressText = document.getElementById('ocr-progress-text');
   const progressContainer = document.getElementById('ocr-progress-container');
@@ -194,6 +213,10 @@ async function processUploadedImage(file) {
     if (progressText) progressText.textContent = `Running OCR Engine: ${percent}%`;
   });
 
+  if (request !== requestNumber) {
+    URL.revokeObjectURL(imgUrl);
+    return;
+  }
   if (progressContainer) progressContainer.style.display = 'none';
 
   if (!ocrResult.success) {
@@ -387,9 +410,11 @@ function startBarcodeScanner() {
         activeHtml5Qrcode = null;
       });
 
+      const request = beginScan();
       let result;
       try {
         result = await lookupBarcodeTelemetry(decodedText);
+        if (request !== requestNumber) return;
       } catch {
         alert("Product lookup unavailable or incomplete. Retry or use a label photo.");
         return;
@@ -427,6 +452,7 @@ function bindPresetChips() {
       chips.forEach(c => c.classList.remove('active'));
       chip.classList.add('active');
       const id = chip.dataset.scanPreset;
+      beginScan();
       loadSampleProduct(id);
     };
   });
@@ -495,6 +521,7 @@ function renderAnalysisDossier(data) {
   const swapContainer = document.getElementById('dossier-swap-container');
   const shareSec = document.getElementById('dossier-share-section');
 
+  document.getElementById('scan-dossier-card').style.display = 'block';
   currentAnalysisResult = data;
   const source = document.getElementById('analysis-source');
   if (source) source.textContent = data.origin || 'Sample product';
@@ -522,22 +549,8 @@ function renderAnalysisDossier(data) {
     rawTextEl.textContent = data.ingredientsRaw;
   }
 
-  // Render Stacked Ingredient Bar
-  if (ingredientsBar) {
-    ingredientsBar.innerHTML = `
-      <div style="display: flex; height: 16px; border-radius: 8px; overflow: hidden; background: #E2E8F0; width: 100%;">
-        <div style="flex: 4; background: #94A3B8;" title="Base grains / starches"></div>
-        <div style="flex: 2; background: #E11D48;" title="Industrial Oil / Fat"></div>
-        <div style="flex: 1.5; background: #D97706;" title="Sodium / Seasoning"></div>
-        <div style="flex: 1; background: ${data.scoreData.tierColor};" title="INS Additives"></div>
-      </div>
-      <div style="display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--color-text-muted); margin-top: 0.35rem;">
-        <span>Label Order: Primary Base</span>
-        <span>Oils & Seasoning</span>
-        <span style="font-weight: 700; color: ${data.scoreData.tierColor};">INS Additives</span>
-      </div>
-    `;
-  }
+  if (swapContainer) swapContainer.replaceChildren();
+  if (ingredientsBar) ingredientsBar.textContent = '';
 
   // Render Itemized Deductions Breakdown
   if (breakdownList) {
@@ -586,7 +599,7 @@ function renderAnalysisDossier(data) {
       additivesSec.style.display = 'block';
       additivesSec.innerHTML = `
         <div style="background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: var(--radius-sm); padding: 0.75rem 1rem; font-size: 0.82rem; color: #065F46;">
-          ✓ <strong>Clean Label:</strong> Zero synthetic chemical additives or artificial colors detected.
+          No catalog matches found in the text. Check the package for missing or unreadable ingredients.
         </div>
       `;
     }
@@ -693,7 +706,7 @@ function bindGuidedLab() {
         } else if (idx === 1) {
           stepContent.innerHTML = `<h4>Stage 2: OCR Confusion Normalization</h4><p>Resolves common optical digit confusions (I/l→1, O→0, S→5, B→8) ensuring accurate INS code identity.</p>`;
         } else if (idx === 2) {
-          stepContent.innerHTML = `<h4>Stage 3: Regulatory Schedule Audit</h4><p>Cross-references FSSAI 2011 Table 1 numerical limits per product food category.</p>`;
+          stepContent.innerHTML = `<h4>Stage 3: Regulatory Schedule Audit</h4><p>Displays catalog notes for recognized additives. Regulatory compliance requires a separate review.</p>`;
         } else {
           stepContent.innerHTML = `<h4>Stage 4: BiteLens Score Aggregation</h4><p>Deducts transparent published weights (NOVA baseline - additives - sodium density) to produce 1 headline score.</p>`;
         }

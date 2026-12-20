@@ -22,3 +22,5 @@ android_build/
 
 .vercel
 .env*
+
+/public/ocr/

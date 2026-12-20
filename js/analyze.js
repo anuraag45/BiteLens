@@ -219,10 +219,15 @@ function escapeRegExp(string) {
  */
 export async function performOpticalOCR(imageFileOrUrl, onProgress = () => {}) {
   try {
+    const bitmap = await createImageBitmap(imageFileOrUrl);
+    bitmap.close();
     const result = await Tesseract.recognize(
       imageFileOrUrl,
       'eng',
       {
+        workerPath: new URL('/ocr/worker.min.js', location.origin).href,
+        corePath: new URL('/ocr/tesseract-core-lstm.wasm.js', location.origin).href,
+        langPath: new URL('/ocr', location.origin).href,
         logger: m => {
           if (m.status === 'recognizing text') {
             onProgress(Math.round((m.progress || 0) * 100));

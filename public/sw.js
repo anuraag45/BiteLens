@@ -5,26 +5,8 @@
    index · scan · additives · compare · health-calculator · learn · dashboard · download · about · report
    ========================================================================== */
 
-const CACHE_NAME = 'bitelens-pwa-v2.4';
-const PRECACHE_ASSETS = [
-  './',
-  './index.html',
-  './scan.html',
-  './additives.html',
-  './compare.html',
-  './health-calculator.html',
-  './learn.html',
-  './dashboard.html',
-  './download.html',
-  './about.html',
-  './report.html',
-  './manifest.json',
-  './styles/main.css',
-  './js/components.js',
-  './js/analyze.js',
-  './js/additive-database.js',
-  './js/data/products.json'
-];
+const CACHE_NAME = 'bitelens-pwa-v3';
+const PRECACHE_ASSETS = ['/', '/scan', '/compare', '/manifest.json'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

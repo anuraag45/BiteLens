@@ -4,6 +4,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
+    { "source": "/scanner-demo", "destination": "/scan", "permanent": false },
     { "source": "/additive-decoder", "destination": "/additives", "permanent": true },
     { "source": "/bmi-calculator", "destination": "/health-calculator#bmi", "permanent": true },
     { "source": "/calorie-calculator", "destination": "/health-calculator#calorie", "permanent": true },

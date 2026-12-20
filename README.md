@@ -6,4 +6,4 @@ The browser runs Tesseract.js and html5-qrcode. Camera access needs permission a
 
 Scores are experimental heuristics. Missing nutrient values can affect estimates. No clinical validation, allergy clearance or regulatory endorsement is implied.
 
-Use the local scanner for OCR and barcode testing. The older hosted scanner demonstration can display preset analysis after camera capture. Its results should not be used to verify OCR, and the hosted /scan route is currently unavailable.
+The build serves Tesseract worker code, WebAssembly and English trained data from the same origin. Camera capture and photo upload run OCR. Sample products require an explicit selection. Enter 8901491101837 to exercise the bundled barcode catalog.
