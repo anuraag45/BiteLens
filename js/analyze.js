@@ -232,6 +232,7 @@ export async function performOpticalOCR(imageFileOrUrl, onProgress = () => {}) {
     );
 
     const fullText = result.data.text || '';
+    if (!fullText.trim()) return { success: false, error: 'No readable text' };
     const words = [];
 
     // Extract word bounding boxes
@@ -321,7 +322,7 @@ export async function lookupBarcodeTelemetry(barcode) {
     });
 
     return {
-      source: 'local_verified',
+      source: 'local_catalog',
       product: localMatch,
       scoreData
     };
@@ -329,12 +330,16 @@ export async function lookupBarcodeTelemetry(barcode) {
 
   // 2. Query Live Open Food Facts Global API
   try {
-    const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`);
-    if (response.ok) {
+    const response = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(cleanCode)}.json`, { signal: AbortSignal.timeout(8000) });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error('Product service unavailable');
+    {
       const json = await response.json();
-      if (json.status === 1 && json.product) {
+      if (json.status === 0) return null;
+      if (json.status === 1 && json.product && typeof json.product === 'object') {
         const prod = json.product;
         const ingText = prod.ingredients_text || prod.ingredients_text_en || '';
+        if (!ingText.trim() || !prod.nutriments || !prod.nova_group) throw new Error('Incomplete label');
         const detected = extractAdditivesFromText(ingText);
         const nova = parseInt(prod.nova_group, 10) || (detected.length > 1 ? 4 : 3);
         
@@ -367,10 +372,7 @@ export async function lookupBarcodeTelemetry(barcode) {
           novaGroup: nova,
           macrosPer100g: macros,
           biteLensScore: scoreData.score,
-          fssaiVerified: {
-            source: 'Open Food Facts Global Open Database',
-            verifiedDate: new Date().toISOString().split('T')[0]
-          },
+          source: 'Open Food Facts',
           swaps: []
         };
 
@@ -382,9 +384,8 @@ export async function lookupBarcodeTelemetry(barcode) {
       }
     }
   } catch (err) {
-    console.warn("Open Food Facts lookup failed:", err);
+    throw new Error("Lookup unavailable. Try a label photo or manual entry.", { cause: err });
   }
 
-  // 3. Fallback: synthesize graceful placeholder if unknown barcode
-  return null;
+  throw new Error("Unexpected product response");
 }

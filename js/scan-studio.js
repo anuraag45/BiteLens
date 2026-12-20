@@ -59,6 +59,7 @@ function bindManualBarcodeEntry() {
       const result = await lookupBarcodeTelemetry(code);
       if (result) {
         renderAnalysisDossier({
+          origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
           name: result.product.name,
           brand: result.product.brand,
           category: result.product.category,
@@ -70,11 +71,11 @@ function bindManualBarcodeEntry() {
         });
         barcodeInput.value = '';
       } else {
-        alert(`Barcode "${code}" could not be found in local FSSAI database or Open Food Facts.`);
+        alert(`Barcode "${code}" could not be found in local catalog or Open Food Facts.`);
       }
     } catch (e) {
       console.warn("Manual barcode decode failed:", e);
-      alert(`Error decoding barcode "${code}".`);
+      alert("Product lookup unavailable or incomplete. Retry or use a label photo.");
     } finally {
       if (decodeBtn) {
         decodeBtn.disabled = false;
@@ -120,6 +121,11 @@ function bindModeToggles() {
     if (activeBtn) activeBtn.classList.add('active');
     if (showSection) showSection.style.display = 'block';
 
+    if (showSection !== cameraSection) {
+      const video = document.getElementById('camera-stream-video');
+      video?.srcObject?.getTracks().forEach(track => track.stop());
+      if (video) video.srcObject = null;
+    }
     // Stop barcode scanner if switching away
     if (activeHtml5Qrcode && showSection !== barcodeSection) {
       activeHtml5Qrcode.stop().catch(() => {}).finally(() => {
@@ -190,7 +196,13 @@ async function processUploadedImage(file) {
 
   if (progressContainer) progressContainer.style.display = 'none';
 
-  if (ocrResult.success) {
+  if (!ocrResult.success) {
+    currentAnalysisResult = null;
+    URL.revokeObjectURL(imgUrl);
+    alert("Could not read this label. Try a clearer image or enter a barcode.");
+    return;
+  }
+  {
     // Mobile haptic feedback on detection
     if (ocrResult.additives.length > 0 && navigator.vibrate) {
       try { navigator.vibrate([40, 60, 40]); } catch (e) {}
@@ -206,6 +218,7 @@ async function processUploadedImage(file) {
     });
 
     currentAnalysisResult = {
+      origin: "Label photo · browser OCR",
       name: "Uploaded Label Photo",
       brand: "Optical Recognition",
       category: "Packaged Food",
@@ -278,7 +291,7 @@ function renderAnnotatedImage(imageUrl, boxes) {
               ${box.additive.translations?.[currentLanguage] || box.additive.plainText || box.additive.name}
             </p>
             <div style="font-size: 0.72rem; color: var(--color-text-muted); border-top: 1px solid var(--color-border); padding-top: 0.35rem;">
-              <strong>FSSAI:</strong> ${(box.additive.fssaiStatus || 'Permitted additive under FSSAI schedule.').slice(0, 100)}...
+              <strong>FSSAI:</strong> ${(box.additive.fssaiStatus || 'Status unavailable.').slice(0, 100)}...
             </div>
           `;
         }
@@ -311,15 +324,21 @@ function bindCameraCapture() {
   let facingMode = 'environment';
 
   async function startCam() {
-    if (!videoEl || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    if (!videoEl) return;
+    const message = document.getElementById('camera-message');
+    if (message) message.textContent = '';
     try {
       if (stream) stream.getTracks().forEach(t => t.stop());
       stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode }
       });
+      if (!document.getElementById('mode-camera-btn')?.classList.contains('active')) {
+        stream.getTracks().forEach(track => track.stop());
+        return;
+      }
       videoEl.srcObject = stream;
     } catch (e) {
-      console.warn("Camera inaccessible:", e.message);
+      if (message) message.textContent = "Camera unavailable. Upload a label photo or enter a barcode.";
     }
   }
 
@@ -332,7 +351,7 @@ function bindCameraCapture() {
 
   if (captureBtn) {
     captureBtn.onclick = () => {
-      if (!videoEl) return;
+      if (!videoEl?.videoWidth) return;
       const canvas = document.createElement('canvas');
       canvas.width = videoEl.videoWidth || 640;
       canvas.height = videoEl.videoHeight || 480;
@@ -345,6 +364,7 @@ function bindCameraCapture() {
     };
   }
 
+  document.getElementById('mode-camera-btn')?.addEventListener('click', startCam);
   startCam();
 }
 
@@ -367,9 +387,16 @@ function startBarcodeScanner() {
         activeHtml5Qrcode = null;
       });
 
-      const result = await lookupBarcodeTelemetry(decodedText);
+      let result;
+      try {
+        result = await lookupBarcodeTelemetry(decodedText);
+      } catch {
+        alert("Product lookup unavailable or incomplete. Retry or use a label photo.");
+        return;
+      }
       if (result) {
         renderAnalysisDossier({
+          origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
           name: result.product.name,
           brand: result.product.brand,
           category: result.product.category,
@@ -380,12 +407,13 @@ function startBarcodeScanner() {
           swaps: defaultSwapsEngine.getSwapsForProduct(result.product)
         });
       } else {
-        alert(`Barcode ${decodedText} scanned. No match in FSSAI catalog or Open Food Facts.`);
+        alert(`Barcode ${decodedText} scanned. No match in local catalog or Open Food Facts.`);
       }
     },
     () => {}
   ).catch(err => {
-    console.warn("Barcode start failed:", err);
+    activeHtml5Qrcode = null;
+    document.getElementById("barcode-reader-region").textContent = "Camera unavailable. Enter the barcode manually.";
   });
 }
 
@@ -423,7 +451,7 @@ function loadSampleProduct(productId) {
         hi: 'पैकेज्ड खाद्य पदार्थों में उपयोग के लिए स्वीकृत एडिटिव।',
         gu: 'પેકેજ્ડ ફૂડમાં માન્ય ફૂડ એડિટિવ.'
       },
-      fssaiStatus: 'Permitted additive under Food Safety and Standards Regulations.'
+      fssaiStatus: 'Status unavailable.'
     };
   });
 
@@ -467,6 +495,9 @@ function renderAnalysisDossier(data) {
   const swapContainer = document.getElementById('dossier-swap-container');
   const shareSec = document.getElementById('dossier-share-section');
 
+  currentAnalysisResult = data;
+  const source = document.getElementById('analysis-source');
+  if (source) source.textContent = data.origin || 'Sample product';
   if (nameEl) nameEl.textContent = data.name;
   if (catEl) catEl.textContent = `${data.brand} • ${data.category}`;
   if (iconEl) iconEl.textContent = data.icon;
@@ -539,7 +570,7 @@ function renderAnalysisDossier(data) {
               ${trans}
             </p>
             <div style="font-size: 0.72rem; color: var(--color-text-muted);">
-              <strong>FSSAI Status:</strong> ${add.fssaiStatus ? add.fssaiStatus.slice(0, 110) + '...' : 'Permitted under FSSAI schedule.'}
+              <strong>FSSAI Status:</strong> ${add.fssaiStatus ? add.fssaiStatus.slice(0, 110) + '...' : 'Status unavailable.'}
             </div>
           </div>
         `;
