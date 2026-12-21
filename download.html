@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Download & Install BiteLens — Android APK & Offline PWA</title>
-  <meta name="description" content="Download BiteLens for Android (Direct Signed APK v2.4.0) or install the offline Progressive Web App (PWA). High-speed grocery label scanning & FSSAI nutritional telemetry.">
+  <meta name="description" content="Download BiteLens for Android (Signed test build 3.0.0-test.2) or install the offline Progressive Web App (PWA). High-speed grocery label scanning & FSSAI nutritional telemetry.">
   <link rel="stylesheet" href="./styles/main.css">
 </head>
 <body>
@@ -20,7 +20,7 @@
         </div>
         <h1 class="hero-title">Get BiteLens for Your Device</h1>
         <p class="hero-subtitle" style="max-width: 650px; margin: 0 auto;">
-          Choose between our direct native Android APK (standalone offline build) or install the Progressive Web App (PWA) directly to your home screen with zero app store delays.
+          Install BiteLens Test to scan packages and log meals. If you already have BiteLens Test, install this update over it to keep your saved labels.
         </p>
       </div>
     </section>
@@ -38,7 +38,7 @@
                 <div>
                   <span style="font-size: 0.75rem; font-weight: 800; text-transform: uppercase; color: var(--color-primary); letter-spacing: 0.05em; display: block; margin-bottom: 0.25rem;">Direct Sideload Build</span>
                   <h2 style="font-size: 1.5rem; margin: 0;">Android APK</h2>
-                  <span style="font-size: 0.8rem; color: #166534; font-weight: 700;">v2.4.0 Universal Release</span>
+                  <span style="font-size: 0.8rem; color: #166534; font-weight: 700;">3.0.0-test.2 · Signed Android update</span>
                 </div>
                 <div class="icon-badge" style="width: 48px; height: 48px; font-size: 1.5rem; margin: 0;">
                   🤖
@@ -46,14 +46,14 @@
               </div>
 
               <p style="font-size: 0.9rem; color: var(--color-text-main); margin-bottom: 1.5rem;">
-                Official native Android application package containing complete offline OCR models, the full FSSAI additive index, and hardware camera barcode stream integration.
+                Test build with camera scanning, barcode lookup and clearer error messages. Use sample data. AI meal photos are not enabled yet.
               </p>
 
               <!-- APK Specs Table -->
               <div style="background: #FAF8F5; border: 1px solid var(--color-border); border-radius: var(--radius-sm); padding: 1rem; margin-bottom: 1.5rem; font-size: 0.82rem;">
                 <div style="display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
                   <span style="color: var(--color-text-muted);">Package Size:</span>
-                  <strong style="color: var(--color-text-main);">1.41 MB (14,74,112 bytes)</strong>
+                  <strong style="color: var(--color-text-main);">389,937 bytes</strong>
                 </div>
                 <div style="display: flex; justify-content: space-between; padding: 0.35rem 0; border-bottom: 1px solid rgba(0,0,0,0.05);">
                   <span style="color: var(--color-text-muted);">Compatibility:</span>
@@ -66,7 +66,7 @@
                 <div style="padding: 0.35rem 0 0 0;">
                   <span style="color: var(--color-text-muted); display: block; margin-bottom: 0.2rem;">SHA-256 Integrity Verification:</span>
                   <code style="display: block; font-size: 0.72rem; word-break: break-all; background: #FFFFFF; padding: 0.35rem; border: 1px solid var(--color-border); border-radius: 4px; color: #166534; font-family: var(--font-family-mono);">
-                    8E9FDB2B99972DB772E77F9848DCC42AB061A9CCADF67C9FF5352FEAFB10703F
+                    c40c2068afe0f7b8e220420b7f909b367cdfa13e6492bf6bba7251009bbceb69
                   </code>
                 </div>
               </div>
@@ -79,10 +79,10 @@
                 class="btn btn-primary" 
                 style="width: 100%; justify-content: center; padding: 0.85rem 1.25rem; font-size: 1rem;"
               >
-                <i data-lucide="download"></i> Download Android APK (1.41 MB)
+                <i data-lucide="download"></i> Download Android APK (381 KiB)
               </a>
               <div style="text-align: center; font-size: 0.74rem; color: var(--color-text-muted); margin-top: 0.5rem;">
-                ✓ Universal Release • Direct Sideload package for Android
+                ✓ BiteLens Test • Android 8 and newer
               </div>
             </div>
           </div>
@@ -196,9 +196,9 @@
             <div class="icon-badge">
               <i data-lucide="wifi-off"></i>
             </div>
-            <h4>100% Offline Capability</h4>
+            <h4>Offline barcode reading</h4>
             <p style="font-size: 0.84rem; color: var(--color-text-muted); margin-top: 0.35rem;">
-              The complete FSSAI additive dictionary and OCR recognition algorithms run locally. Scan products inside supermarket basements even with zero cellular signal.
+              The camera reads barcodes on your phone. Unknown codes use Open Food Facts. Account sync requires internet access.
             </p>
           </div>
 
@@ -216,9 +216,9 @@
             <div class="icon-badge">
               <i data-lucide="zap"></i>
             </div>
-            <h4>Instant Startup Speed</h4>
+            <h4>Manual entry</h4>
             <p style="font-size: 0.84rem; color: var(--color-text-muted); margin-top: 0.35rem;">
-              Engineered with optimized assets and zero third-party tracking scripts for sub-second launch and immediate viewfinder readiness.
+              Type the digits if scanning fails. Save missing labels on your phone for next time.
             </p>
           </div>
         </div>

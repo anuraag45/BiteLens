@@ -1,8 +1,8 @@
 {
   "name": "bitelens-mobile",
-  "version": "2.4.0",
-  "description": "BiteLens Cross-Platform Mobile Application built with React Native & TypeScript (Blinkit-Style UX)",
-  "main": "App.tsx",
+  "version": "3.0.0",
+  "description": "BiteLens mobile food diary and label scanner",
+  "main": "node_modules/expo/AppEntry.js",
   "scripts": {
     "start": "expo start",
     "android": "expo start --android",
@@ -11,20 +11,30 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "1.23.1",
+    "expo": "~52.0.0",
+    "expo-asset": "~11.0.5",
+    "expo-av": "~15.0.0",
+    "expo-build-properties": "^0.13.3",
+    "expo-camera": "~16.0.0",
+    "expo-crypto": "~14.0.2",
+    "expo-haptics": "~14.0.0",
+    "expo-image-manipulator": "~13.0.6",
+    "expo-image-picker": "~16.0.6",
+    "expo-notifications": "^0.29.14",
+    "expo-secure-store": "~14.0.1",
+    "expo-status-bar": "~2.0.0",
+    "lucide-react-native": "^0.479.0",
     "react": "18.3.1",
     "react-native": "0.76.7",
-    "expo": "~52.0.0",
-    "expo-status-bar": "~2.0.0",
-    "expo-camera": "~16.0.0",
-    "expo-haptics": "~14.0.0",
-    "expo-av": "~15.0.0",
-    "lucide-react-native": "^0.479.0",
-    "react-native-svg": "15.8.0",
-    "@react-native-async-storage/async-storage": "1.23.1"
+    "react-native-health-connect": "^3.3.0",
+    "react-native-safe-area-context": "^4.12.0",
+    "react-native-svg": "15.8.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.0",
     "@types/react": "~18.3.12",
+    "react-test-renderer": "^18.3.1",
     "typescript": "^5.3.3"
   },
   "private": true

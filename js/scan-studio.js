@@ -74,6 +74,7 @@ function bindManualBarcodeEntry() {
         renderAnalysisDossier({
           origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
           name: result.product.name,
+          nutrients: result.product.diaryValues ?? result.product.macrosPer100g,
           brand: result.product.brand,
           category: result.product.category,
           icon: result.product.icon,
@@ -423,6 +424,7 @@ function startBarcodeScanner() {
         renderAnalysisDossier({
           origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
           name: result.product.name,
+          nutrients: result.product.diaryValues ?? result.product.macrosPer100g,
           brand: result.product.brand,
           category: result.product.category,
           icon: result.product.icon,
@@ -526,6 +528,15 @@ function renderAnalysisDossier(data) {
   const source = document.getElementById('analysis-source');
   if (source) source.textContent = data.origin || 'Sample product';
   if (nameEl) nameEl.textContent = data.name;
+  const link = document.getElementById('log-meal');
+  if (link) {
+    const values = new URLSearchParams({name: data.name === 'Uploaded Label Photo' ? '' : data.name});
+    for (const key of ['calories','protein','carbs','fat']) {
+      const v = data.nutrients?.[key];
+      if (Number.isFinite(v)) values.set(key, v);
+    }
+    link.href = 'diary.html#' + values;
+  }
   if (catEl) catEl.textContent = `${data.brand} • ${data.category}`;
   if (iconEl) iconEl.textContent = data.icon;
 
@@ -647,7 +658,14 @@ function renderAnalysisDossier(data) {
   }
 
   // Record scan in local on-device scan history
-  recordScanToHistory(data);
+  const remember = document.getElementById('remember-scan');
+  if (remember) {
+    remember.textContent = 'Save scan on this device';
+    remember.onclick = () => {
+      recordScanToHistory(data);
+      remember.textContent = 'Saved in device history';
+    };
+  }
 }
 
 function recordScanToHistory(data) {

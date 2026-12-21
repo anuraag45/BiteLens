@@ -2,15 +2,9 @@
   "expo": {
     "name": "BiteLens",
     "slug": "bitelens",
-    "version": "2.4.0",
+    "version": "3.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "splash": {
-      "image": "./assets/splash.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#3B7A57"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -22,19 +16,34 @@
       }
     },
     "android": {
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#3B7A57"
-      },
       "package": "com.bitelens.app",
       "permissions": [
         "CAMERA",
         "VIBRATE",
-        "INTERNET"
+        "INTERNET",
+        "android.permission.health.READ_STEPS"
       ]
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      "expo-secure-store",
+      "expo-notifications",
+      "react-native-health-connect",
+      "./withSteps.js",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 26
+          }
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Choose a meal photo to estimate the foods on your plate.",
+          "microphonePermission": false
+        }
+      ]
+    ]
   }
 }

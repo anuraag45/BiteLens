@@ -24,3 +24,7 @@ android_build/
 .env*
 
 /public/ocr/
+
+backups/
+mobile/android/
+mobile/ios/

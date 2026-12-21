@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Food diary · BiteLens</title>
+    <link rel="stylesheet" href="./styles/main.css" />
+    <link rel="stylesheet" href="./styles/diary.css" />
+  </head>
+  <body>
+    <div id="site-header-container"></div>
+    <main id="diary">
+      <div class="row">
+        <h1>Food diary</h1>
+        <a href="dashboard.html">Device history ↗</a>
+      </div>
+      <p role="status" id="notice"></p>
+      <form id="account" hidden>
+        <h2>Keep your meals private</h2>
+        <p>Sign in to save portions and reuse meals across devices.</p>
+        <label>Email<input name="email" type="email" required autocomplete="email" /></label>
+        <label
+          >Password<input name="password" type="password" required autocomplete="current-password"
+        /></label>
+        <div class="row">
+          <button class="primary" value="login">Sign in</button
+          ><button value="register">Create account</button>
+        </div>
+        <small>Use at least 12 characters for a new account.</small>
+      </form>
+      <div id="book" hidden>
+        <div class="row"><span id="identity"></span><button id="logout">Sign out</button></div>
+        <section id="summary">
+          <div class="row">
+            <label>Diary date<input type="date" id="day" required /></label
+            ><a href="scan.html">Scan a label ↗</a>
+          </div>
+          <div id="totals"></div>
+          <div id="target"></div>
+          <small id="missing"></small>
+        </section>
+        <div class="columns">
+          <div>
+            <form id="meal">
+              <h2 id="heading">Add food</h2>
+              <label
+                >Food<input
+                  autocomplete="off"
+                  name="name"
+                  required
+                  maxlength="120"
+                  placeholder="e.g. Paneer bhurji"
+              /></label>
+              <div id="options"></div>
+              <div class="pair">
+                <label
+                  >Meal<select name="slot">
+                    <option>Breakfast</option>
+                    <option>Lunch</option>
+                    <option>Dinner</option>
+                    <option>Snack</option>
+                  </select></label
+                >
+                <label>Portion eaten (g)<input name="grams" value="100" required /></label>
+              </div>
+              <div class="row" id="portions"></div>
+              <fieldset>
+                <legend>Nutrition on the label</legend>
+                <div class="pair">
+                  <label>Per (g)<input name="baseGrams" required value="100" /></label>
+                  <label>Energy (kcal)<input name="calories" required /></label>
+                  <label>Protein (g)<input name="protein" /></label>
+                  <label>Carbs (g)<input name="carbs" /></label>
+                  <label>Fat (g)<input name="fat" /></label>
+                </div>
+                <small>Check the label before saving. Leave unknown macros blank.</small>
+              </fieldset>
+              <div class="row"><output id="preview"></output><button type="reset">Clear</button></div>
+              <button class="primary" id="save">Save meal</button>
+            </form>
+          </div>
+          <div>
+            <section id="logged">
+              <h2>Meals</h2>
+              <div id="items"></div>
+            </section>
+            <section>
+              <h2>Log again</h2>
+              <p>Choose a recent food to review its portion.</p>
+              <div id="recent"></div>
+            </section>
+          </div>
+        </div>
+        <section id="week">
+          <h2>Last seven days</h2>
+          <p>Recorded energy in kcal</p>
+          <div id="bars"></div>
+        </section>
+        <nav aria-label="Diary shortcuts">
+          <a href="#summary">Overview</a><a href="#meal">Add food</a><a href="scan.html">Scan</a
+          ><a href="#logged">Meals</a><a href="#week">Trends</a>
+        </nav>
+      </div>
+    </main>
+    <script type="module" src="./js/components.js"></script>
+    <script type="module" src="./js/diary.js"></script>
+  </body>
+</html>

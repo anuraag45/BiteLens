@@ -66,6 +66,7 @@ func GenerateJWT(userID uuid.UUID, email string, secret string, duration time.Du
 		UserID: userID,
 		Email:  email,
 		RegisteredClaims: jwt.RegisteredClaims{
+			ID:        uuid.NewString(),
 			ExpiresAt: jwt.NewNumericDate(now.Add(duration)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
@@ -202,4 +203,3 @@ func ClearAuthCookie(c *gin.Context) {
 	secure := isSecureRequest(c)
 	c.SetCookie("auth_token", "", -1, "/", "", secure, true)
 }
-

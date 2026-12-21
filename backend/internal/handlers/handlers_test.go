@@ -73,7 +73,7 @@ func TestRegisterAndLoginFlow(t *testing.T) {
 	// 1. Register Adult User
 	regPayload := map[string]string{
 		"email":         "adult@example.com",
-		"password":      "password123",
+		"password":      "password1234",
 		"name":          "Adult User",
 		"date_of_birth": "1995-05-15",
 	}
@@ -114,7 +114,7 @@ func TestRegisterAndLoginFlow(t *testing.T) {
 	// 3. Login User
 	loginPayload := map[string]string{
 		"email":    "adult@example.com",
-		"password": "password123",
+		"password": "password1234",
 	}
 	loginBytes, _ := json.Marshal(loginPayload)
 
@@ -176,7 +176,7 @@ func TestParentalConsentAndMeHandlers(t *testing.T) {
 	dobMinor := time.Now().AddDate(-13, 0, 0).Format("2006-01-02")
 	regPayload := map[string]string{
 		"email":         "minor@example.com",
-		"password":      "password123",
+		"password":      "password1234",
 		"name":          "Minor User",
 		"date_of_birth": dobMinor,
 	}
@@ -270,7 +270,7 @@ func TestScanAndHistoryHandlers(t *testing.T) {
 	// Register user to obtain JWT
 	regPayload := map[string]string{
 		"email":         "scanner_user@example.com",
-		"password":      "password123",
+		"password":      "password1234",
 		"name":          "Scanner User",
 		"date_of_birth": "1990-01-01",
 	}

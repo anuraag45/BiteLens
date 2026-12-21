@@ -1,0 +1,39 @@
+name: Verify BiteLens
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ephemeral
+        ports: ["5432:5432"]
+        options: --health-cmd="pg_isready -U postgres" --health-interval=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.25'
+          cache-dependency-path: backend/go.sum
+      - run: npm ci && npm test && npm run build
+      - run: npm ci && npm run typecheck && node --test food.test.mjs && npx expo export --platform android
+        working-directory: mobile
+      - run: go test -race ./... && go build -o /tmp/api ./cmd/api
+        working-directory: backend
+      - run: |
+          export JWT_SECRET=$(openssl rand -hex 32)
+          /tmp/api &
+          trap 'kill $!' EXIT
+          curl --fail --retry 15 --retry-connrefused http://127.0.0.1:8080/readyz
+          python tests/production_smoke.py
+          TEST_API=http://127.0.0.1:8080 node --test mobile/diary.test.cjs
+        env:
+          DATABASE_URL: postgres://postgres:ephemeral@localhost:5432/postgres?sslmode=disable
+          GIN_MODE: release
+          ALLOWED_ORIGINS: https://example.org

@@ -1,6 +1,7 @@
 package db
 
 import (
+	"errors"
 	"log"
 	"strings"
 
@@ -10,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 // isPostgresDSN checks if a DSN matches valid PostgreSQL connection string formats.
@@ -20,18 +22,18 @@ func isPostgresDSN(dsn string) bool {
 }
 
 // InitDB initializes a GORM database connection using Postgres if DSN is provided and valid,
-// falling back gracefully to SQLite if Postgres connection fails or DSN is empty.
+// using SQLite only for local paths or an empty DSN.
 func InitDB(dsn string) (*gorm.DB, error) {
 	var db *gorm.DB
 	var err error
 
 	if dsn != "" && isPostgresDSN(dsn) {
-		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{})
+		db, err = gorm.Open(postgres.Open(dsn), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 		if err == nil {
 			log.Println("Successfully connected to Postgres database.")
 			return db, nil
 		}
-		log.Printf("Postgres connection failed (%v), falling back to SQLite...\n", err)
+		return nil, errors.New("PostgreSQL connection failed")
 	}
 
 	// Fallback or default to SQLite
@@ -39,7 +41,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 	if dsn != "" && !isPostgresDSN(dsn) {
 		sqlitePath = dsn
 	}
-	db, err = gorm.Open(sqlite.Open(sqlitePath), &gorm.Config{})
+	db, err = gorm.Open(sqlite.Open(sqlitePath), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +56,7 @@ func InitDB(dsn string) (*gorm.DB, error) {
 
 // InitTestDB initializes an in-memory SQLite database for testing with foreign key constraints enabled.
 func InitTestDB() (*gorm.DB, error) {
-	db, err := gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open("file::memory:?cache=shared"), &gorm.Config{Logger: logger.Default.LogMode(logger.Silent)})
 	if err != nil {
 		return nil, err
 	}
@@ -73,6 +75,9 @@ func AutoMigrate(db *gorm.DB) error {
 		&models.Product{},
 		&models.Additive{},
 		&models.ScanHistory{},
+		&models.Meal{},
+		&models.Tracker{},
+		&models.Revocation{},
 	)
 	if err != nil {
 		return err

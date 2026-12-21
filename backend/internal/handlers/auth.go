@@ -2,8 +2,10 @@ package handlers
 
 import (
 	"net/http"
+	"net/mail"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"backend/internal/auth"
 	"backend/internal/models"
@@ -61,6 +63,12 @@ func (h *Handler) Register(c *gin.Context) {
 	req.Email = strings.TrimSpace(strings.ToLower(req.Email))
 	if req.Email == "" || req.Password == "" {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "email and password cannot be empty"})
+		return
+	}
+
+	address, err := mail.ParseAddress(req.Email)
+	if err != nil || address.Address != req.Email || len(req.Email) > 254 || utf8.RuneCountInString(req.Password) < 12 || len(req.Password) > 72 {
+		c.JSON(400, gin.H{"error": "use a valid email and a password of at least 12 characters and at most 72 bytes"})
 		return
 	}
 

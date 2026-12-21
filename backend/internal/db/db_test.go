@@ -46,17 +46,10 @@ func TestAutoMigrate(t *testing.T) {
 	}
 }
 
-func TestInitDBFallback(t *testing.T) {
-	// Test with invalid Postgres DSN -> should fall back gracefully to SQLite
-	invalidPostgresDSN := "postgres://invalid:user@127.0.0.1:9999/nonexistent_db?sslmode=disable"
-	fallbackDB, err := db.InitDB(invalidPostgresDSN)
-	if err != nil {
-		t.Fatalf("InitDB with invalid postgres DSN failed instead of falling back: %v", err)
+func TestInitDBFailsClosed(t *testing.T) {
+	if database, err := db.InitDB("postgres://invalid:user@127.0.0.1:9999/nonexistent_db?sslmode=disable"); err == nil || database != nil {
+		t.Fatal("must not switch to SQLite")
 	}
-	if fallbackDB == nil {
-		t.Fatalf("InitDB returned nil fallback DB")
-	}
-
 	// Test with empty DSN -> defaults to SQLite app.db
 	defaultDB, err := db.InitDB("")
 	if err != nil {
@@ -66,15 +59,7 @@ func TestInitDBFallback(t *testing.T) {
 		t.Fatalf("InitDB returned nil default DB")
 	}
 
-	// Migrate test models on fallback DB to confirm functionality
-	if err := fallbackDB.AutoMigrate(&models.User{}); err != nil {
-		t.Fatalf("Failed to AutoMigrate fallback DB: %v", err)
-	}
-
 	defer func() {
-		if sqlDB, err := fallbackDB.DB(); err == nil {
-			sqlDB.Close()
-		}
 		if sqlDB, err := defaultDB.DB(); err == nil {
 			sqlDB.Close()
 		}

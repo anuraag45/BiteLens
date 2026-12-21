@@ -1,0 +1,47 @@
+x-api: &api
+  build: backend
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &env
+    DATABASE_URL: postgres://bitelens:${POSTGRES_PASSWORD:?set hex password}@postgres:5432/bitelens?sslmode=disable
+    JWT_SECRET: ${JWT_SECRET:?set random secret}
+    ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:?set HTTPS web origin}
+    TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+    VISION_URL: ${VISION_URL:-}
+    VISION_MODEL: ${VISION_MODEL:-}
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bitelens
+      POSTGRES_DB: bitelens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "bitelens"]
+      interval: 5s
+      retries: 12
+  migrate:
+    <<: *api
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment:
+      <<: *env
+      MIGRATE_ONLY: "true"
+  api:
+    <<: *api
+    restart: unless-stopped
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      <<: *env
+      SKIP_MIGRATIONS: "true"
+    ports: ["127.0.0.1:8080:8080"]
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/readyz"]
+      interval: 15s
+      retries: 3
+volumes:
+  data:

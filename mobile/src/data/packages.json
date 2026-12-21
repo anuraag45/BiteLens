@@ -1,0 +1,82 @@
+[
+  {
+    "name": "Kurkure Masala Munch",
+    "barcode": "8901491101837",
+    "calories": 558,
+    "protein": 6.2,
+    "carbs": 55.4,
+    "fat": 34.6
+  },
+  {
+    "name": "Roasted Masala Makhana",
+    "barcode": "8906012345012",
+    "calories": 360,
+    "protein": 9.8,
+    "carbs": 64,
+    "fat": 6.2
+  },
+  {
+    "name": "Masala Instant Noodles",
+    "barcode": "8901058852219",
+    "calories": 425,
+    "protein": 8,
+    "carbs": 63.5,
+    "fat": 15.7
+  },
+  {
+    "name": "Multigrain Oats Crisp",
+    "barcode": "8904012349876",
+    "calories": 385,
+    "protein": 11.5,
+    "carbs": 68,
+    "fat": 7
+  },
+  {
+    "name": "Classic Salted Potato Chips",
+    "barcode": "8901491102049",
+    "calories": 544,
+    "protein": 7,
+    "carbs": 51,
+    "fat": 34.5
+  },
+  {
+    "name": "Berry Flavored Yogurt Cup",
+    "barcode": "8908007204011",
+    "calories": 118,
+    "protein": 5.5,
+    "carbs": 17.5,
+    "fat": 2.8
+  },
+  {
+    "name": "Plain Greek Yogurt (Zero Added Sugar)",
+    "barcode": "8904001928374",
+    "calories": 78,
+    "protein": 9.2,
+    "carbs": 4.5,
+    "fat": 2.5
+  },
+  {
+    "name": "Spiced Roasted Bengal Gram (Chana)",
+    "barcode": "8906019928114",
+    "calories": 380,
+    "protein": 19.5,
+    "carbs": 58,
+    "fat": 6.8
+  },
+  {
+    "name": "Carbonated Cola Soft Drink",
+    "barcode": "8901764012234",
+    "calories": 44,
+    "protein": 0,
+    "carbs": 11,
+    "fat": 0
+  },
+  {
+    "name": "Pure Tender Coconut Water",
+    "barcode": "8906059281122",
+    "calories": 20,
+    "protein": 0.5,
+    "carbs": 4.8,
+    "fat": 0.1
+  }
+]

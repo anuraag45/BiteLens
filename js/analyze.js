@@ -376,6 +376,12 @@ export async function lookupBarcodeTelemetry(barcode) {
           detectedAdditives: detected.map(a => a.code),
           novaGroup: nova,
           macrosPer100g: macros,
+          diaryValues: {
+            calories: nutriments['energy-kcal_100g'],
+            protein: nutriments.proteins_100g,
+            carbs: nutriments.carbohydrates_100g,
+            fat: nutriments.fat_100g
+          },
           biteLensScore: scoreData.score,
           source: 'Open Food Facts',
           swaps: []

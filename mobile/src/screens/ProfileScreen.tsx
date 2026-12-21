@@ -11,7 +11,7 @@ import {
 } from 'react-native';
 import { Colors } from '../theme/colors';
 import { DietaryRules, ScanHistoryItem, UserProfile } from '../types';
-import { apiClient } from '../api/client';
+
 
 interface ProfileScreenProps {
   dietaryRules: DietaryRules;
@@ -34,76 +34,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onClearHistory,
   onClose
 }) => {
-  const [currentUser, setCurrentUser] = useState<UserProfile | null>(null);
-  const [authMode, setAuthMode] = useState<'view' | 'login' | 'signup'>('view');
-
-  // Form states
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [birthDate, setBirthDate] = useState('2000-01-01');
-  const [parentEmail, setParentEmail] = useState('');
-  const [consentToken, setConsentToken] = useState('');
-  const [isSubmitting, setIsSubmitting] = useState(false);
-
-  const handleLogin = async () => {
-    if (!email || !password) {
-      Alert.alert('Required Fields', 'Please enter both email and password.');
-      return;
-    }
-    setIsSubmitting(true);
-    const res = await apiClient.login({ email, password });
-    setIsSubmitting(false);
-
-    if (res.success && res.data) {
-      setCurrentUser(res.data);
-      setAuthMode('view');
-      Alert.alert('Login Successful', `Welcome back, ${res.data.name}!`);
-    } else {
-      Alert.alert('Login Failed', res.error || 'Check your credentials.');
-    }
-  };
-
-  const handleSignup = async () => {
-    if (!name || !email || !password || !birthDate) {
-      Alert.alert('Required Fields', 'Please fill in all signup fields.');
-      return;
-    }
-    setIsSubmitting(true);
-    const res = await apiClient.signup({ name, email, password, birth_date: birthDate });
-    setIsSubmitting(false);
-
-    if (res.success && res.data) {
-      setCurrentUser(res.data);
-      setAuthMode('view');
-      Alert.alert('Account Created', `Welcome to BiteLens, ${res.data.name}!`);
-    } else {
-      Alert.alert('Signup Failed', res.error || 'Could not create account.');
-    }
-  };
-
-  const handleParentalConsent = async () => {
-    if (!parentEmail || !consentToken) {
-      Alert.alert('Required Fields', 'Please provide parent email and consent token.');
-      return;
-    }
-    setIsSubmitting(true);
-    const res = await apiClient.submitParentalConsent({
-      parent_email: parentEmail,
-      consent_token: consentToken
-    });
-    setIsSubmitting(false);
-
-    if (res.success) {
-      Alert.alert('Parental Consent Verified', 'Parental consent recorded successfully.');
-      if (currentUser) {
-        setCurrentUser({ ...currentUser, parentalConsentGiven: true });
-      }
-    } else {
-      Alert.alert('Consent Verification Failed', res.error || 'Invalid token.');
-    }
-  };
-
   const toggleRule = (ruleKey: keyof DietaryRules) => {
     const updated = {
       ...dietaryRules,
@@ -120,7 +50,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           <Text style={styles.headerEmoji}>👤</Text>
           <View>
             <Text style={styles.headerTitle}>User & Family Health</Text>
-            <Text style={styles.headerSubtitle}>Account, Dietary Shields & Scan Ledger</Text>
+            <Text style={styles.headerSubtitle}>Device preferences and scan history</Text>
           </View>
         </View>
         <TouchableOpacity style={styles.closeCircle} onPress={onClose}>
@@ -129,159 +59,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       </View>
 
       <ScrollView style={styles.contentArea} showsVerticalScrollIndicator={false}>
-        {/* Account Status Card */}
-        <View style={styles.card}>
-          <View style={styles.accountHeaderRow}>
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarEmoji}>{currentUser ? '👨‍💻' : '⚡'}</Text>
-            </View>
-            <View style={styles.accountInfo}>
-              <Text style={styles.accountName}>
-                {currentUser ? currentUser.name : 'Guest User'}
-              </Text>
-              <Text style={styles.accountStatus}>
-                {currentUser ? `Synced: ${currentUser.email}` : 'Local Mode • Instant Access'}
-              </Text>
-            </View>
-            <TouchableOpacity
-              style={styles.authToggleBtn}
-              onPress={() => setAuthMode(authMode === 'view' ? 'login' : 'view')}
-            >
-              <Text style={styles.authToggleText}>
-                {currentUser ? 'Sign Out' : authMode === 'view' ? 'Sign In' : 'Cancel'}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {/* Minor Status & Parental Consent Badge */}
-          {currentUser?.isMinor && (
-            <View style={styles.minorBanner}>
-              <Text style={styles.minorEmoji}>🛡️</Text>
-              <View style={styles.minorTextContainer}>
-                <Text style={styles.minorTitle}>Minor Protection Active (Age {currentUser.age})</Text>
-                <Text style={styles.minorSubtitle}>
-                  {currentUser.parentalConsentGiven
-                    ? '✅ Parental Consent Verified (DPDP Act 2023 Compliant)'
-                    : '⚠️ Parental consent required to unlock high-caffeine alerts'}
-                </Text>
-              </View>
-            </View>
-          )}
-
-          {/* Auth Forms */}
-          {authMode === 'login' && !currentUser && (
-            <View style={styles.formContainer}>
-              <Text style={styles.formTitle}>Sign In with BiteLens Account</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Email address"
-                placeholderTextColor={Colors.textLight}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor={Colors.textLight}
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-              />
-              <TouchableOpacity
-                style={styles.submitBtn}
-                onPress={handleLogin}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.submitBtnText}>
-                  {isSubmitting ? 'Signing in...' : 'Sign In'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setAuthMode('signup')}>
-                <Text style={styles.switchAuthText}>New user? Create an account ➔</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {authMode === 'signup' && !currentUser && (
-            <View style={styles.formContainer}>
-              <Text style={styles.formTitle}>Create BiteLens Account</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Full Name"
-                placeholderTextColor={Colors.textLight}
-                value={name}
-                onChangeText={setName}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Email address"
-                placeholderTextColor={Colors.textLight}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Password"
-                placeholderTextColor={Colors.textLight}
-                secureTextEntry
-                value={password}
-                onChangeText={setPassword}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Birth Date (YYYY-MM-DD)"
-                placeholderTextColor={Colors.textLight}
-                value={birthDate}
-                onChangeText={setBirthDate}
-              />
-              <TouchableOpacity
-                style={styles.submitBtn}
-                onPress={handleSignup}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.submitBtnText}>
-                  {isSubmitting ? 'Creating account...' : 'Sign Up'}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => setAuthMode('login')}>
-                <Text style={styles.switchAuthText}>Already have an account? Sign in ➔</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {/* Parental Consent Submission Modal (if minor and not verified) */}
-          {currentUser?.isMinor && !currentUser.parentalConsentGiven && (
-            <View style={styles.consentForm}>
-              <Text style={styles.formTitle}>Submit Parental Consent Token</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Parent Email"
-                placeholderTextColor={Colors.textLight}
-                value={parentEmail}
-                onChangeText={setParentEmail}
-              />
-              <TextInput
-                style={styles.input}
-                placeholder="Consent Token / Code"
-                placeholderTextColor={Colors.textLight}
-                value={consentToken}
-                onChangeText={setConsentToken}
-              />
-              <TouchableOpacity
-                style={styles.submitBtn}
-                onPress={handleParentalConsent}
-                disabled={isSubmitting}
-              >
-                <Text style={styles.submitBtnText}>Verify Consent</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-        </View>
-
         {/* Dietary Guardrails Card */}
         <View style={styles.card}>
           <Text style={styles.sectionHeader}>Personal Dietary Guardrails</Text>

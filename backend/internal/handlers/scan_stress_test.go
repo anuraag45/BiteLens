@@ -28,7 +28,7 @@ func TestScanEndpoint_RateLimiting15Requests(t *testing.T) {
 	// Register user and get token
 	regPayload := map[string]string{
 		"email":         "ratelimit_scanner@example.com",
-		"password":      "password123",
+		"password":      "password1234",
 		"name":          "Rate Limit Scanner",
 		"date_of_birth": "1992-02-02",
 	}

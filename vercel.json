@@ -3,6 +3,8 @@
   "outputDirectory": "dist",
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [{ "source": "/api/v1/:path*", "destination": "/api/session?route=:path*" }],
+  "headers": [{ "source": "/downloads/bitelens.apk", "headers": [{ "key": "Cache-Control", "value": "no-store" }, { "key": "Content-Type", "value": "application/vnd.android.package-archive" }] }],
   "redirects": [
     { "source": "/scanner-demo", "destination": "/scan", "permanent": false },
     { "source": "/additive-decoder", "destination": "/additives", "permanent": true },
@@ -16,7 +18,7 @@
     { "source": "/app", "destination": "/scan", "permanent": true },
     { "source": "/snack-budget", "destination": "/dashboard#journal", "permanent": true },
     { "source": "/faq", "destination": "/learn#faq", "permanent": true },
-    { "source": "/login(.*)", "destination": "/dashboard", "permanent": true },
-    { "source": "/signup(.*)", "destination": "/dashboard", "permanent": true }
+    { "source": "/login(.*)", "destination": "/diary", "permanent": true },
+    { "source": "/signup(.*)", "destination": "/diary", "permanent": true }
   ]
 }

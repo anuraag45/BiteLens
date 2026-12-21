@@ -77,6 +77,7 @@ func RateLimiterMiddleware(rateLimit int, window time.Duration) gin.HandlerFunc 
 		}
 
 		limiterStore.mu.Lock()
+		key = c.FullPath() + "|" + key
 		b, exists := limiterStore.buckets[key]
 		now := time.Now()
 
@@ -142,11 +143,11 @@ func CORSMiddleware(allowedOrigins []string) gin.HandlerFunc {
 			if allowed {
 				c.Header("Access-Control-Allow-Origin", origin)
 				c.Header("Access-Control-Allow-Credentials", "true")
-				c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, Cookie")
+				c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, X-Diary-Owner, Authorization, accept, origin, Cache-Control, X-Requested-With, Cookie")
 				c.Header("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE, PATCH")
 			} else if isWildcard {
 				c.Header("Access-Control-Allow-Origin", "*")
-				c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With, Cookie")
+				c.Header("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, X-Diary-Owner, Authorization, accept, origin, Cache-Control, X-Requested-With, Cookie")
 				c.Header("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE, PATCH")
 			}
 		}
@@ -187,6 +188,10 @@ func AuthMiddleware(jwtSecret string) gin.HandlerFunc {
 
 		c.Set("userID", claims.UserID)
 		c.Set("email", claims.Email)
+		c.Set("sessionID", claims.ID)
+		if claims.ExpiresAt != nil {
+			c.Set("sessionExpiry", claims.ExpiresAt.Time)
+		}
 		c.Set("user_id", claims.UserID)
 
 		c.Next()

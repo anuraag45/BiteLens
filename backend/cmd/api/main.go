@@ -19,7 +19,47 @@ import (
 )
 
 func setupRouter(h *handlers.Handler, jwtSecret string, allowedOrigins []string) *gin.Engine {
-	router := gin.Default()
+	router := gin.New()
+	router.Use(gin.Recovery())
+	var trusted []string
+	if proxies := os.Getenv("TRUSTED_PROXIES"); proxies != "" {
+		trusted = strings.Split(proxies, ",")
+	}
+	if err := router.SetTrustedProxies(trusted); err != nil {
+		panic("invalid TRUSTED_PROXIES")
+	}
+	router.Use(func(c *gin.Context) {
+		start := time.Now()
+		c.Next()
+		log.Printf("method=%s route=%s status=%d ms=%d", c.Request.Method, c.FullPath(), c.Writer.Status(), time.Since(start).Milliseconds())
+	})
+	router.Use(func(c *gin.Context) {
+		c.Header("Cache-Control", "private, no-store")
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, 1<<20)
+		if origin := c.GetHeader("Origin"); origin != "" && c.Request.Method != "GET" && c.Request.Method != "OPTIONS" {
+			allowed := false
+			for _, o := range allowedOrigins {
+				if origin == o {
+					allowed = true
+				}
+			}
+			if !allowed {
+				c.AbortWithStatus(403)
+				return
+			}
+		}
+		c.Next()
+	})
+	router.GET("/readyz", func(c *gin.Context) {
+		ctx, cancel := context.WithTimeout(c.Request.Context(), 2*time.Second)
+		defer cancel()
+		pool, err := h.DB.DB()
+		if err != nil || pool.PingContext(ctx) != nil {
+			c.Status(503)
+			return
+		}
+		c.Status(200)
+	})
 
 	// Apply CORS Middleware
 	router.Use(middleware.CORSMiddleware(allowedOrigins))
@@ -48,14 +88,14 @@ func setupRouter(h *handlers.Handler, jwtSecret string, allowedOrigins []string)
 	// Public Auth routes
 	authRoutes := router.Group("/api/v1/auth")
 	{
-		authRoutes.POST("/register", h.Register)
-		authRoutes.POST("/login", h.Login)
-		authRoutes.POST("/google", h.GoogleAuth)
-		authRoutes.POST("/logout", h.Logout)
+		authRoutes.POST("/register", middleware.RateLimiterMiddleware(15, time.Minute), h.Register)
+		authRoutes.POST("/login", middleware.RateLimiterMiddleware(15, time.Minute), h.Login)
+		// Google sign-in disabled until audience and issuer verification are enforced.
+		authRoutes.POST("/logout", middleware.AuthMiddleware(jwtSecret), h.Revoke)
 
 		// Protected Auth routes
 		protectedAuth := authRoutes.Group("/")
-		protectedAuth.Use(middleware.AuthMiddleware(jwtSecret))
+		protectedAuth.Use(middleware.AuthMiddleware(jwtSecret), h.Active)
 		{
 			protectedAuth.GET("/me", h.Me)
 			protectedAuth.POST("/parental-consent", h.ParentalConsent)
@@ -69,10 +109,17 @@ func setupRouter(h *handlers.Handler, jwtSecret string, allowedOrigins []string)
 
 		// Protected API routes
 		protectedAPI := apiRoutes.Group("/")
-		protectedAPI.Use(middleware.AuthMiddleware(jwtSecret))
+		protectedAPI.Use(middleware.AuthMiddleware(jwtSecret), h.Active)
 		{
 			protectedAPI.POST("/scan", middleware.RateLimiterMiddleware(10, time.Minute), h.Scan)
 			protectedAPI.GET("/history", h.GetHistory)
+			protectedAPI.GET("/diary", h.Diary)
+			protectedAPI.GET("/tracker", h.Tracker)
+			protectedAPI.PUT("/tracker/:key", h.Tracker)
+			protectedAPI.DELETE("/tracker/:key", h.Tracker)
+			protectedAPI.POST("/photo", middleware.RateLimiterMiddleware(5, time.Minute), h.Photo)
+			protectedAPI.PUT("/diary/:id", h.Diary)
+			protectedAPI.DELETE("/diary/:id", h.Diary)
 		}
 	}
 
@@ -81,21 +128,35 @@ func setupRouter(h *handlers.Handler, jwtSecret string, allowedOrigins []string)
 
 func main() {
 	dsn := os.Getenv("DATABASE_URL")
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if len(strings.TrimSpace(jwtSecret)) < 32 || jwtSecret == "default-bitelens-dev-secret-key-change-in-prod" {
+		log.Fatal("Set JWT_SECRET to a random secret of at least 32 bytes")
+	}
+	if gin.Mode() == gin.ReleaseMode && (!strings.HasPrefix(dsn, "postgres://") && !strings.HasPrefix(dsn, "postgresql://") || os.Getenv("ALLOWED_ORIGINS") == "") {
+		log.Fatal("Release requires PostgreSQL URL and ALLOWED_ORIGINS")
+	}
 	database, err := db.InitDB(dsn)
 	if err != nil {
 		log.Fatalf("Failed to initialize database: %v", err)
 	}
 
-	if err := db.AutoMigrate(database); err != nil {
-		log.Fatalf("Failed to auto-migrate database: %v", err)
+	pool, err := database.DB()
+	if err != nil {
+		log.Fatal("database unavailable")
 	}
+	defer pool.Close()
+	pool.SetMaxOpenConns(24)
+	pool.SetMaxIdleConns(6)
+	pool.SetConnMaxLifetime(30 * time.Minute)
+	if os.Getenv("SKIP_MIGRATIONS") != "true" {
+		if err := db.AutoMigrate(database); err != nil {
+			log.Fatalf("Failed to auto-migrate database: %v", err)
+		}
 
-	jwtSecret := os.Getenv("JWT_SECRET")
-	if jwtSecret == "" {
-		jwtSecret = "default-bitelens-dev-secret-key-change-in-prod"
-		log.Println("WARNING: JWT_SECRET not set, using default development secret.")
 	}
-
+	if os.Getenv("MIGRATE_ONLY") == "true" {
+		return
+	}
 	originsEnv := os.Getenv("ALLOWED_ORIGINS")
 	var allowedOrigins []string
 	if originsEnv != "" {
@@ -106,7 +167,7 @@ func main() {
 			}
 		}
 	} else {
-		allowedOrigins = []string{"http://localhost:3000", "http://localhost:5173"}
+		allowedOrigins = []string{"http://localhost:3000", "http://localhost:5173", "http://127.0.0.1:5173"}
 	}
 
 	h := handlers.NewHandler(database, jwtSecret)
@@ -119,7 +180,7 @@ func main() {
 
 	server := &http.Server{
 		Addr:    ":" + port,
-		Handler: router,
+		Handler: router, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second,
 	}
 
 	// Start server in background goroutine

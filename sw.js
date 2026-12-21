@@ -5,7 +5,7 @@
    index · scan · additives · compare · health-calculator · learn · dashboard · download · about · report
    ========================================================================== */
 
-const CACHE_NAME = 'bitelens-pwa-v2.4';
+const CACHE_NAME = 'bitelens-pwa-v2.5';
 const PRECACHE_ASSETS = [
   './',
   './index.html',
@@ -40,7 +40,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith("bitelens-pwa-") && key !== CACHE_NAME).map((key) => caches.delete(key))
       );
     }).then(() => self.clients.claim())
   );
@@ -48,6 +48,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
+  if (request.method !== 'GET' || new URL(request.url).pathname.startsWith('/api/')) return;
 
   // For Open Food Facts API, use Network-First with cache fallback
   if (request.url.includes('world.openfoodfacts.org')) {
