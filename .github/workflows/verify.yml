@@ -22,6 +22,8 @@ jobs:
           go-version: '1.25'
           cache-dependency-path: backend/go.sum
       - run: npm ci && npm test && npm run build
+      - run: npm ci && node --test tests/meal.test.js && cd client && npm ci && node build.mjs
+        working-directory: phone-test
       - run: npm ci && npm run typecheck && node --test food.test.mjs && npx expo export --platform android
         working-directory: mobile
       - run: go test -race ./... && go build -o /tmp/api ./cmd/api

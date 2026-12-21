@@ -1,10 +1,18 @@
 # BiteLens
 
-BiteLens is a mobile-first food diary and package-label scanner. Log a portion in grams, save a home-cooked recipe, or check a week of meals from an Android phone. A web companion shares the same diary through a Go API.
+The distributed Android diary runs [Phone.tsx](phone-test/client/Phone.tsx) in an Android WebView. Its authenticated [Node API](phone-test/api/diary.js) stores private account records in Vercel Blob. The web companion reaches this service through `api/session.js`. The Expo and Go projects are separate prototypes.
 
-**Current Android download** — [BiteLens Test 3.0.0-test.2](https://bitelenss.vercel.app/download) uses the WebView diary in `phone-test/client/Phone.tsx`, a native Android barcode scanner and the [test API](https://bitelens-phone-test.vercel.app/healthz). See [phone-test/README.md](phone-test/README.md) for build steps. The APK is in `public/downloads/bitelens.apk`. Use sample data. This build has no AI meal photos, Health Connect or scheduled reminders.
+## Android diary
 
-The Vercel website uses `api/session.js` to access the same test service. The Expo project under `mobile/` and the Go API under `backend/` are separate development targets. The instructions and feature matrix below describe those targets.
+The [published download](https://bitelenss.vercel.app/download) in `public/downloads/bitelens.apk` is 3.0.0-test.2. It supports barcode lookup, manual meals, recipes, targets, check-ins and trends. It lacks meal photos. Use sample data while testing. There is no account recovery.
+
+This checkout targets **3.0.0-test.3**. It adds **Scan Meal** in the bottom bar. Choose a photo or capture a plate, review it and tap **Analyse meal**. Correct each portion and check the ingredient weights, especially oils, ghee, gravy and shared sides. Confirm uncertain dishes before saving. One combined entry appears on the selected diary date. Barcode lookup remains on **Diary → Barcode** and manual entry on **Add → Manual**.
+
+The photo workflow needs the updated API and a Gemini free-tier project. See the [real-photo evaluation](phone-test/tests/RESULTS.md). Physical Android behaviour and nutrient accuracy still need verification. See the [Android build, deployment, privacy and testing guide](phone-test/README.md). Neither the APK in downloads nor the hosted API updates automatically from a local build.
+
+## Expo and Go development
+
+The remaining instructions apply to the separate development targets. The Ollama settings below have no effect on the distributed Android app.
 
 ## Try a meal
 
@@ -14,7 +22,7 @@ The Vercel website uses `api/session.js` to access the same test service. The Ex
 4. Save, then try **Repeat** or **Edit**. Changing the entry replaces it. Repeating creates another meal.
 5. Open **Trends** for the last seven days. Select **More** to set energy and protein targets, schedule a reminder or open the earlier label tools.
 
-## What ships in this source tree
+## Prototype feature matrix
 
 | Workflow | Android app | Mobile web and desktop |
 | --- | --- | --- |
@@ -47,7 +55,7 @@ go run ./cmd/api
 
 A new signing secret ends previous sessions. Keep one stable secret outside source control for ongoing use. Local SQLite is for development. PostgreSQL connection failures stop startup. Check the database connection with `Invoke-RestMethod http://127.0.0.1:8080/readyz`.
 
-### 2. Run the Android app
+### 2. Run Expo on Android
 
 ```powershell
 Set-Location mobile

@@ -4,3 +4,18 @@
 .notice button{background:none;color:inherit;text-decoration:underline;padding:0}.notice button.dismiss{width:40px;margin:-12px -10px -12px 0}
 .scan,dialog{background:white;padding:20px;border-radius:22px;color:#163d32;border:0}.scan h2{margin:0 0 16px}.scan button{width:100%}.scan button.primary{background:#176549;color:white}.scan p,dialog p,.scan small{color:#51695e;line-height:1.5}.scan small{display:block;margin-top:18px}.scan input{box-sizing:border-box;width:100%;font-size:18px;border:1px solid #bfcec4;background:#f6f7f2;color:#163d32;border-radius:12px;margin:8px 0 12px;padding:14px}.scan .notice{margin:14px 0}.scan .notice button{width:40px}
 dialog{max-width:min(78vw,380px);overflow-wrap:anywhere}dialog::backdrop{background:#10201980}.actions{display:flex;gap:12px;justify-content:flex-end}.actions .danger{background:#943c2e;color:white}
+.plate fieldset{padding:0;margin:0;min-width:0;border:none}
+.plate video,.plate img{width:100%;max-height:42vh;object-fit:contain;border-radius:16px;background:#163d32}
+.plate img.compact{max-height:21vh}
+.plate button,.plate select{margin:8px 0}
+.plate article{padding:16px 0;border-top:1px solid #d6e4db;overflow-wrap:anywhere}
+.plate .line{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.plate .line button{width:44px;flex:none}
+.plate select{width:100%;font:inherit;padding:10px 4px;color:inherit;background:white;border:1px solid #bfcec4;border-radius:12px;min-height:46px;min-width:0}
+.plate .line input{width:35%;padding:10px 6px;margin:0}
+.plate small{margin:0 0 8px;font-size:12px}
+.plate summary{padding:15px 0;font-weight:600}
+.plate .summary{background:#163d32;color:white;border-radius:18px;padding:16px;line-height:1.6;margin:16px 0}
+.plate .summary strong{font-size:24px}
+.plate button:disabled{opacity:.5}
+.plate [role=alert]{color:#933b27}

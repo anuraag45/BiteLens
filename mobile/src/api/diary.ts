@@ -1,7 +1,7 @@
 import * as Secure from 'expo-secure-store';
 import type { Food, Recipe } from '../data/foods';
 export type Session = { id: string; email: string; token: string };
-export type Meal = Food & { baseGrams: number; day: string; slot: string; id: string };
+export type Meal = Food & { fibre?: number | null; baseGrams: number; day: string; slot: string; id: string };
 export type Checkin = { weight: number | null; water: number; steps: number | null };
 export type Stats = {
   energy: Record<string, number>;
@@ -31,6 +31,11 @@ export async function api<T>(
     });
     if(!r.ok){
       const auth=path.startsWith('auth/')
+      const retry=Number(r.headers.get('retry-after'))
+      if(path==='photo'&&r.status===429&&retry>0){
+        const delay=retry<60?retry+' seconds':Math.ceil(retry/60)+' min'
+        throw Error('Scan limit reached. Try again in '+delay+' or add manually.')
+      }
       const message:Record<number,string>={
         400:auth?'Check your email and password length.':path.startsWith('diary')?'Check the food name, grams and nutrition values.':'Check your numbers and try again.',
         401:s?'Session expired. Sign in again to sync your diary.':'Email or password didn’t match. Try again or create an account.',
@@ -38,7 +43,9 @@ export async function api<T>(
         404:'This entry is no longer available. Reload the diary.',
         409:path==='auth/register'?'An account already uses this email. Sign in instead.':'The diary changed during sync. Reload it and try again.',
         413:path==='photo'?'Image too large. Choose a smaller picture.':'This entry or account is too large. Reduce it and retry.',
-        429:'Too many attempts. Wait a minute and try again.',
+        422:'Choose a clear JPEG with at least 224 pixels per side.',
+        502:path==='photo'?'Analysis failed. Retry or add manually.':'Sync failed. Retry shortly.',
+        429:path==='photo'?'Scan limit reached. Try later or add manually.':'Too many attempts. Wait a minute and try again.',
         503:path==='photo'?'Photo estimates are unavailable. Search or add manually.':'Sync is temporarily unavailable. Please retry shortly.'
       }
       throw Error(message[r.status]??'The service could not complete your request. Try again shortly.')

@@ -18,6 +18,16 @@ public final class DiaryActivity extends Activity {
  private static final String START="https://"+HOST+"/phone/index.html";
  private WebView view;
  private boolean scanning;
+ private ValueCallback<Uri[]> picker;
+ private PermissionRequest camera;
+ private void grantVideo(){
+  PermissionRequest request=camera;
+  camera=null;
+  if(request==null)return;
+  if(checkSelfPermission("android.permission.CAMERA")==0 && START.equals(view.getUrl()))
+   request.grant(new String[]{PermissionRequest.RESOURCE_VIDEO_CAPTURE});
+  else request.deny();
+ }
  private boolean local(Uri u){
   return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPort()==-1 && u.getUserInfo()==null;
  }
@@ -49,7 +59,28 @@ public final class DiaryActivity extends Activity {
     return new WebResourceResponse("text/plain","UTF-8",403,"Forbidden",Collections.emptyMap(),new ByteArrayInputStream(new byte[0]));
    }
   });
-  view.setWebChromeClient(new WebChromeClient());
+  view.setWebChromeClient(new WebChromeClient(){
+   @Override public void onPermissionRequest(PermissionRequest request){
+    if(camera!=null||!local(request.getOrigin())||!START.equals(view.getUrl())||
+       !Arrays.asList(request.getResources()).contains(PermissionRequest.RESOURCE_VIDEO_CAPTURE)){
+     request.deny();return;
+    }
+    camera=request;
+    if(checkSelfPermission("android.permission.CAMERA")==0)grantVideo();
+    else requestPermissions(new String[]{"android.permission.CAMERA"},19);
+   }
+   @Override public void onPermissionRequestCanceled(PermissionRequest request){
+    if(camera==request)camera=null;
+   }
+   @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> callback,FileChooserParams params){
+    if(picker!=null||!START.equals(v.getUrl()))return false;
+    picker=callback;
+    Intent intent=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
+    try{startActivityForResult(intent,20);}
+    catch(RuntimeException e){picker=null;callback.onReceiveValue(null);}
+    return true;
+   }
+  });
   view.loadUrl(START);
  }
  private WebResourceResponse response(int code,InputStream in){
@@ -97,10 +128,17 @@ public final class DiaryActivity extends Activity {
  }
  @Override public void onRequestPermissionsResult(int code,String[] names,int[] results){
   super.onRequestPermissionsResult(code,names,results);
+  if(code==19)grantVideo();
   if(code==17){if(results.length>0&&results[0]==0)launch();else deliver("denied");}
  }
  @Override protected void onActivityResult(int code,int result,Intent data){
   super.onActivityResult(code,result,data);
+  if(code==20&&picker!=null){
+   Uri uri=result==RESULT_OK&&data!=null?data.getData():null;
+   ValueCallback<Uri[]> callback=picker;
+   picker=null;
+   callback.onReceiveValue(uri!=null&&"content".equals(uri.getScheme())&&START.equals(view.getUrl())?new Uri[]{uri}:null);
+  }
   if(code==18){
    String digits=data==null?null:data.getStringExtra("digits");
    if(result==RESULT_OK && digits!=null)deliver(digits);

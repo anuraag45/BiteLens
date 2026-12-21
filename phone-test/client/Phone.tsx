@@ -1,3 +1,4 @@
+import {MealScan} from './MealScan.jsx';
 import packages from '../../mobile/src/data/packages.json';
 import React, { useState, useRef, useEffect } from 'react';
 import {
@@ -250,7 +251,7 @@ export default function App() {
     </SafeAreaProvider>
   );
 }
-type Screen = 'Diary' | 'Add' | 'Trends' | 'More' | 'Edit' | 'Scan' | 'Recipe';
+type Screen = 'Diary' | 'Add' | 'Trends' | 'More' | 'Edit' | 'Scan' | 'Recipe' | 'Photo';
 function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: () => Promise<void> }) {
   const [tab, setTab] = useState<Screen>('Diary'),
     [offset, setOffset] = useState(0),
@@ -276,7 +277,6 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
     [name, setName] = useState(''),
     [output, setOutput] = useState(''),
     [recipeId, setRecipeId] = useState('');
-  const [suggestions, setSuggestions] = useState<{ name: string; grams: number }[]>([]);
   const [draft, setDraft] = useState<Record<string, string>>({}),
     [editing, setEditing] = useState(false);
   const goals = stats.records.goals as { calories: number; protein: number } | undefined;
@@ -340,6 +340,7 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
     setDraft({
       id: update ? f.id! : randomUUID(),
       name: f.name ?? '',
+      fibre: f.fibre == null ? '' : String(f.fibre),
       grams: str(f.grams ?? 100),
       baseGrams: str(f.baseGrams ?? 100),
       slot: f.slot ?? (hour < 11 ? 'Breakfast' : hour < 15 ? 'Lunch' : hour < 18 ? 'Snack' : 'Dinner'),
@@ -360,6 +361,7 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
       calories: +draft.calories,
       protein: draft.protein === '' ? null : +draft.protein,
       carbs: draft.carbs === '' ? null : +draft.carbs,
+      fibre: draft.fibre === '' ? null : +draft.fibre,
       fat: draft.fat === '' ? null : +draft.fat,
     };
     if (!m.name)throw Error('Enter a food name before saving.')
@@ -367,7 +369,7 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
     if(!(m.grams>=0.1&&m.grams<=10000))throw Error('Enter a portion between 0.1 and 10,000 g.')
     if(!(m.baseGrams>=0.1&&m.baseGrams<=10000))throw Error('Enter the weight the nutrition values refer to, such as 100 g.')
     if(!draft.calories.trim()||!(m.calories>=0&&m.calories<=m.baseGrams*10))throw Error('Enter the energy in kcal for the label weight. Check that you used kcal, not kJ.')
-    for(const k of ['protein','carbs','fat'] as const)if(m[k]!=null&&!(m[k]>=0&&m[k]<=m.baseGrams))throw Error('Check '+k+'. Enter 0 to '+m.baseGrams+' g or leave it blank.')
+    for(const k of ['protein','carbs','fat','fibre'] as const)if(m[k]!=null&&!(m[k]>=0&&m[k]<=m.baseGrams))throw Error('Check '+k+'. Enter 0 to '+m.baseGrams+' g or leave it blank.')
     let storageWarning=''
     if(labelCode){
       const {name,grams,baseGrams,calories,protein,carbs,fat}=m
@@ -504,6 +506,7 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
                       {m.slot} · {m.grams} g
                     </Hint>
                     <Title>{m.name}</Title>
+                    {m.fibre!=null&&<Hint>Fibre · {round(m.fibre*m.grams/m.baseGrams)} g</Hint>}
                     <Hint>{round((m.calories * m.grams) / m.baseGrams)} kcal</Hint>
                     <Row>
                       <Btn title="Edit" on={() => edit(m, true)} />
@@ -539,15 +542,6 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
               <Btn title="Manual" on={() => edit({})} />
               <Btn title="Build recipe" on={() => move('Recipe')} />
             </Row>
-            {suggestions.map((f, i) => (
-              <Btn
-                key={i}
-                title={'Review estimate · ' + f.name + ' ' + f.grams + ' g'}
-                on={() =>
-                  edit({ ...foods.find((x) => x.name.toLowerCase() === f.name.toLowerCase()), ...f })
-                }
-              />
-            ))}
             {!query && recent.length > 0 && (
               <>
                 <Title>Log again</Title>
@@ -585,6 +579,12 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
             ))}
           </>
         )}
+        {tab==='Photo'&&<MealScan key={s.id} session={s} day={day} manual={()=>move('Add')} save={async meal=>{
+          const waiting=await queue(s,meal)
+          move('Diary')
+          if(waiting)setNotice('Saved on this phone. Tap Sync now to retry.')
+          else await afterWrite('Meal saved.')
+        }}/>}
         {tab==='Scan'&&<ScanPanel owner={s.id} packages={packages} catalog={INDIAN_PRODUCTS_CATALOG} open={(food,key,source)=>edit(food,false,key,source)}/>}
         {tab === 'Edit' && (
           <Card>
@@ -619,7 +619,7 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
             <Btn title="Save meal" solid on={() => run(save)} />
             <Hint>Verify estimates. Leave unknown macros empty.</Hint>
             {input('baseGrams', 'Nutrition per (g)')}
-            {keys.map((k) => input(k, k === 'calories' ? 'Energy (kcal)' : k + ' (g)'))}
+            {[...keys,'fibre'].map((k) => input(k, k === 'calories' ? 'Energy (kcal)' : k + ' (g)'))}
             <Btn title="Save meal" solid on={() => run(save)} />
           </Card>
         )}
@@ -800,7 +800,7 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
                 }
               />
             </Card>
-<Hint>Phone test · Manual step entry. Photos, Health Connect and reminders are available only in the separate native project.</Hint>          </>
+<Hint>Phone test · Manual step entry. Health Connect and reminders are available only in the separate native project.</Hint>          </>
         )}
       </ScrollView>
       <View
@@ -812,8 +812,8 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
           borderColor: '#e1e9df',
         }}
       >
-        {(['Diary', 'Add', 'Scan', 'Trends', 'More'] as const).map((v, i) => {
-          const Icon = [BookOpen, Plus, ScanBarcode, ChartNoAxesColumn, Settings2][i];
+        {(['Diary', 'Add', 'Photo', 'Trends', 'More'] as const).map((v, i) => {
+          const Icon = [BookOpen, Plus, Camera, ChartNoAxesColumn, Settings2][i];
           return (
             <Pressable
               key={v}
@@ -827,12 +827,12 @@ function Diary({ s, tools, logout }: { s: Session; tools: () => void; logout: ()
                 gap: 4,
                 paddingVertical: 6,
                 borderRadius: 17,
-                backgroundColor: tab === v ? mint : 'white',
+                backgroundColor: v==='Photo'?green:tab === v ? mint : 'white',
               }}
             >
-              <Icon color={v === tab ? green : muted} size={23} />
-              <Text style={{ fontSize: 12, color: ink, fontWeight: v === tab ? '800' : '500' }}>
-                {v}
+              <Icon color={v==="Photo"?"white":v === tab ? green : muted} size={23} />
+              <Text style={{ fontSize: 12, color: v==="Photo"?"white":ink, fontWeight: v === tab ? '800' : '500' }}>
+                {v==="Photo"?"Scan Meal":v}
               </Text>
             </Pressable>
           );
