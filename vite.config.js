@@ -48,8 +48,9 @@ function buildTimeIncludesPlugin() {
             </a>
             <a href="additives.html" class="nav-link ${isActive('additives.html')}">Additives</a>
             <a href="compare.html" class="nav-link ${isActive('compare.html')}">Compare</a>
-            <a href="health-calculator.html" class="nav-link ${isActive('health-calculator.html')}">Profile & Calculator</a>
-            <a href="learn.html" class="nav-link ${isActive('learn.html')}">Learn & Science</a>
+            <a href="health-calculator.html" class="nav-link ${isActive('health-calculator.html')}">Calculator</a>
+            <a href="learn.html" class="nav-link ${isActive('learn.html')}">Learn</a>
+            <a href="dashboard.html" class="nav-link ${isActive('dashboard.html')}">Journal</a>
             <a href="diary.html" class="nav-link ${isActive('diary.html')}">Diary</a>
             <a href="about.html" class="nav-link ${isActive('about.html')}">About</a>
           </nav>
@@ -165,6 +166,9 @@ function buildTimeIncludesPlugin() {
             </a>
             <a href="scan.html" class="mobile-nav-link ${isActive('scan.html')}">
               <i data-lucide="camera"></i> Optical Label Scanner
+            </a>
+            <a href="dashboard.html" class="mobile-nav-link ${isActive('dashboard.html')}">
+              <i data-lucide="history"></i> Scan history &amp; journal
             </a>
             <a href="diary.html" class="mobile-nav-link ${isActive('diary.html')}">
               <i data-lucide="layout-dashboard"></i> Food diary

@@ -5,7 +5,7 @@ const form = el('meal'),
   account = el('account'),
   day = el('day');
 const field = (key) => form.elements.namedItem(key);
-const nutrients = ['calories', 'protein', 'carbs', 'fat'];
+const nutrients = ['calories', 'protein', 'carbs', 'fat', 'fibre'];
 const numbers = ['grams', 'baseGrams', ...nutrients];
 const draft = new URLSearchParams(location.hash.slice(1));
 if (location.hash) history.replaceState(null, '', location.pathname);

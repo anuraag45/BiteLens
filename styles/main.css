@@ -1923,8 +1923,10 @@ body.mobile-drawer-open {
    Cross-Document View Transitions (@view-transition)
    Native app-like page changes supported in modern Chromium and Safari
    ========================================================================== */
-@view-transition {
-  navigation: auto;
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
 }
 
 ::view-transition-old(root),

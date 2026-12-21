@@ -25,6 +25,10 @@ let currentAnalysisResult = null;
 export function initScanStudio() {
   bindModeToggles();
   bindImageUpload();
+  document.addEventListener('click', () => {
+    const tooltip = document.getElementById('ocr-popover-tooltip');
+    if (tooltip) tooltip.style.display = 'none';
+  });
   bindCameraCapture();
   bindManualBarcodeEntry();
   bindPresetChips();
@@ -66,6 +70,7 @@ function bindManualBarcodeEntry() {
       decodeBtn.textContent = 'Decoding...';
     }
 
+    stopBarcode();
     const request = beginScan();
     try {
       const result = await lookupBarcodeTelemetry(code);
@@ -141,11 +146,7 @@ function bindModeToggles() {
       if (video) video.srcObject = null;
     }
     // Stop barcode scanner if switching away
-    if (activeHtml5Qrcode && showSection !== barcodeSection) {
-      activeHtml5Qrcode.stop().catch(() => {}).finally(() => {
-        activeHtml5Qrcode = null;
-      });
-    }
+    if (showSection !== barcodeSection) stopBarcode();
   }
 
   if (modeCameraBtn) modeCameraBtn.onclick = () => switchMode(modeCameraBtn, cameraSection);
@@ -264,6 +265,7 @@ function renderAnnotatedImage(imageUrl, boxes) {
   if (!container) return;
 
   container.style.display = 'block';
+  container.style.position = 'relative';
   container.innerHTML = `
     <div style="position: relative; max-width: 100%; display: inline-block;">
       <img id="annotated-base-img" src="${imageUrl}" style="width: 100%; border-radius: var(--radius-md); display: block;" alt="Uploaded food label">
@@ -279,17 +281,17 @@ function renderAnnotatedImage(imageUrl, boxes) {
   const drawBoxes = () => {
     const nw = baseImg.naturalWidth || baseImg.clientWidth || 1;
     const nh = baseImg.naturalHeight || baseImg.clientHeight || 1;
-    const scaleX = baseImg.clientWidth / nw;
-    const scaleY = baseImg.clientHeight / nh;
+    const scaleX = 100 / nw;
+    const scaleY = 100 / nh;
 
     boxesLayer.innerHTML = '';
     boxes.forEach(box => {
       const el = document.createElement('div');
       el.className = 'ocr-bounding-box';
-      el.style.left = `${box.bbox.x0 * scaleX}px`;
-      el.style.top = `${box.bbox.y0 * scaleY}px`;
-      el.style.width = `${(box.bbox.x1 - box.bbox.x0) * scaleX}px`;
-      el.style.height = `${(box.bbox.y1 - box.bbox.y0) * scaleY}px`;
+      el.style.left = `${box.bbox.x0 * scaleX}%`;
+      el.style.top = `${box.bbox.y0 * scaleY}%`;
+      el.style.width = `${(box.bbox.x1 - box.bbox.x0) * scaleX}%`;
+      el.style.height = `${(box.bbox.y1 - box.bbox.y0) * scaleY}%`;
       el.style.borderColor = box.color;
 
       const badge = document.createElement('span');
@@ -303,8 +305,8 @@ function renderAnnotatedImage(imageUrl, boxes) {
         e.stopPropagation();
         if (tooltip) {
           tooltip.style.display = 'block';
-          tooltip.style.left = `${Math.min(baseImg.clientWidth - 290, box.bbox.x0 * scaleX)}px`;
-          tooltip.style.top = `${(box.bbox.y1 * scaleY) + 8}px`;
+          tooltip.style.left = `${Math.max(0, Math.min(baseImg.clientWidth - 290, el.offsetLeft))}px`;
+          tooltip.style.top = `${el.offsetTop + el.offsetHeight + 8}px`;
           tooltip.innerHTML = `
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem;">
               <strong style="color: ${box.color};">${box.additive.code}</strong>
@@ -331,9 +333,7 @@ function renderAnnotatedImage(imageUrl, boxes) {
     baseImg.onload = drawBoxes;
   }
 
-  document.addEventListener('click', () => {
-    if (tooltip) tooltip.style.display = 'none';
-  });
+
 }
 
 /**
@@ -395,21 +395,28 @@ function bindCameraCapture() {
 /**
  * 5. Barcode Scanner via html5-qrcode with Open Food Facts Fallback
  */
+function stopBarcode() {
+  const reader = activeHtml5Qrcode;
+  if (!reader || !reader.isScanning) return;
+  activeHtml5Qrcode = null;
+  reader.stop().catch(() => {});
+}
+
 function startBarcodeScanner() {
   const qrRegion = document.getElementById('barcode-reader-region');
   if (!qrRegion || activeHtml5Qrcode) return;
 
   activeHtml5Qrcode = new Html5Qrcode('barcode-reader-region');
-  activeHtml5Qrcode.start(
+  const reader = activeHtml5Qrcode;
+  reader.start(
     { facingMode: 'environment' },
     { fps: 10, qrbox: { width: 260, height: 160 } },
     async (decodedText) => {
       if (navigator.vibrate) {
         try { navigator.vibrate([60]); } catch (e) {}
       }
-      activeHtml5Qrcode.stop().catch(() => {}).finally(() => {
-        activeHtml5Qrcode = null;
-      });
+      if (reader !== activeHtml5Qrcode) return;
+      stopBarcode();
 
       const request = beginScan();
       let result;
@@ -438,7 +445,9 @@ function startBarcodeScanner() {
       }
     },
     () => {}
-  ).catch(err => {
+  ).then(() => {
+    if (!document.getElementById('mode-barcode-btn').classList.contains('active')) stopBarcode();
+  }).catch(err => {
     activeHtml5Qrcode = null;
     document.getElementById("barcode-reader-region").textContent = "Camera unavailable. Enter the barcode manually.";
   });
@@ -494,6 +503,7 @@ function loadSampleProduct(productId) {
 
   currentAnalysisResult = {
     name: product.name,
+    nutrients: product.macrosPer100g,
     brand: product.brand,
     category: product.category,
     icon: product.icon,
@@ -531,7 +541,7 @@ function renderAnalysisDossier(data) {
   const link = document.getElementById('log-meal');
   if (link) {
     const values = new URLSearchParams({name: data.name === 'Uploaded Label Photo' ? '' : data.name});
-    for (const key of ['calories','protein','carbs','fat']) {
+    for (const key of ['calories','protein','carbs','fat','fibre']) {
       const v = data.nutrients?.[key];
       if (Number.isFinite(v)) values.set(key, v);
     }
@@ -577,7 +587,9 @@ function renderAnalysisDossier(data) {
 
   // Render Decoded Additives with Multi-Language Explanations (EN, HI, GU)
   if (additivesSec) {
-    const adds = data.detectedAdditives || [];
+    const adds = (data.detectedAdditives || []).map(item =>
+      typeof item === 'string' ? ADDITIVE_DATABASE.find(entry => entry.code === item) : item
+    ).filter(Boolean);
     if (adds.length > 0) {
       additivesSec.style.display = 'block';
       const itemsHTML = adds.map(add => {
@@ -644,7 +656,7 @@ function renderAnalysisDossier(data) {
 
   // Render WhatsApp Share Action Loop
   if (shareSec) {
-    const shareText = encodeURIComponent(`🔍 BiteLens Food Analysis: ${data.name} scored ${score}/100 (${data.scoreData.tier}) on BiteLens. Check what's in your food: https://bitelens.app/scan`);
+    const shareText = encodeURIComponent(`🔍 BiteLens Food Analysis: ${data.name} scored ${score}/100 (${data.scoreData.tier}) on BiteLens. Check what's in your food: https://bitelenss.vercel.app/scan`);
     shareSec.innerHTML = `
       <div style="background: #F8FAFC; border: 1px dashed var(--color-border); border-radius: var(--radius-sm); padding: 0.85rem; text-align: center;">
         <div style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-main); margin-bottom: 0.45rem;">
@@ -662,8 +674,7 @@ function renderAnalysisDossier(data) {
   if (remember) {
     remember.textContent = 'Save scan on this device';
     remember.onclick = () => {
-      recordScanToHistory(data);
-      remember.textContent = 'Saved in device history';
+      remember.textContent = recordScanToHistory(data) ? 'Saved in device history' : 'Storage unavailable. Retry save';
     };
   }
 }
@@ -672,7 +683,8 @@ function recordScanToHistory(data) {
   try {
     const KEY = 'bitelens_scan_history';
     const raw = localStorage.getItem(KEY);
-    const history = raw ? JSON.parse(raw) : [];
+    const saved = raw ? JSON.parse(raw) : [];
+    const history = Array.isArray(saved) ? saved : [];
     const entry = {
       id: Date.now(),
       name: data.name,
@@ -688,6 +700,7 @@ function recordScanToHistory(data) {
       if (history.length > 30) history.pop();
       localStorage.setItem(KEY, JSON.stringify(history));
     }
+    return true;
   } catch (e) {
     console.warn("Could not save to local scan history:", e);
   }

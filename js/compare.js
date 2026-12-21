@@ -41,7 +41,7 @@ function renderComparison(matchup) {
   renderProductCard('prod-a', prodA, `✓ <strong>BiteLens Verdict:</strong> ${comparison.headlineVerdict}`);
 
   // Render Product B (Ultra-Processed Option)
-  const penaltyNotice = `⚠ <strong>BiteLens Flag:</strong> Ultra-processed formulation with ${prodB.detectedAdditives?.length || 0} synthetic additives. Exceeds daily thresholds.`;
+  const penaltyNotice = `⚠ <strong>BiteLens Flag:</strong> Ultra-processed formulation with ${prodB.detectedAdditives?.length || 0} synthetic additives.`;
   renderProductCard('prod-b', prodB, penaltyNotice);
 
   // Render Delta Callout Banner
@@ -85,7 +85,7 @@ function renderProductCard(prefix, prod, verdictHTML) {
   if (procEl) procEl.textContent = prod.novaGroup <= 2 ? "Minimally Processed" : (prod.novaGroup === 3 ? "Processed" : "Ultra-Processed (UPF)");
   if (additivesEl) additivesEl.textContent = `${prod.detectedAdditives?.length || 0} Additives (${prod.detectedAdditives?.join(', ') || 'None'})`;
   if (fatEl) fatEl.textContent = `${prod.macrosPer100g?.fat || 0}g per 100g`;
-  if (sugarEl) sugarEl.textContent = `${prod.macrosPer100g?.addedSugar || prod.macrosPer100g?.sugar || 0}g Added Sugar`;
+  if (sugarEl) sugarEl.textContent = `${prod.macrosPer100g?.addedSugar ?? '—'}g Added Sugar`;
   if (verdictEl) verdictEl.innerHTML = verdictHTML;
 }
 

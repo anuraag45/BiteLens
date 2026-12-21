@@ -12,15 +12,6 @@ import { getUserProfile } from './calculators.js';
 
 const SCAN_HISTORY_KEY = 'bitelens_scan_history';
 
-const INITIAL_SAMPLE_SCANS = [
-  { id: 1, name: "Roasted Masala Makhana", cat: "Indian Snack", nova: 2, healthScore: 92, goalScore: 90, date: "Today, 11:30 AM", hash: "a7b3...f912" },
-  { id: 2, name: "Multigrain Rolled Oats", cat: "Breakfast Cereal", nova: 1, healthScore: 95, goalScore: 92, date: "Yesterday, 4:15 PM", hash: "98c1...e455" },
-  { id: 3, name: "Strawberry Flavored Yogurt", cat: "Dairy Dessert", nova: 4, healthScore: 54, goalScore: 62, date: "15 Aug, 8:40 AM", hash: "41d2...b881" },
-  { id: 4, name: "Masala Instant Noodles", cat: "Instant Food", nova: 4, healthScore: 32, goalScore: 40, date: "14 Aug, 10:20 PM", hash: "52a6...7109" },
-  { id: 5, name: "Whole Grain Sourdough", cat: "Bakery", nova: 1, healthScore: 96, goalScore: 94, date: "12 Aug, 2:05 PM", hash: "c301...aa44" },
-  { id: 6, name: "Almond Milk Unsweetened", cat: "Plant Beverage", nova: 1, healthScore: 94, goalScore: 92, date: "10 Aug, 9:10 AM", hash: "89e4...66d2" }
-];
-
 const SNACK_JOURNAL_ITEMS = [
   { id: 's1', name: "Instant Noodles (1 Pack)", calories: 380, sodium: 890, sugar: 3 },
   { id: 's2', name: "Carbonated Soft Drink (300ml)", calories: 140, sodium: 35, sugar: 33 },
@@ -48,10 +39,9 @@ export function initDashboard() {
   initSnackJournal(profile);
   bindTabNavigation();
 
-  // Listen for hash changes to activate #journal view
-  if (window.location.hash === '#journal') {
-    switchDashboardTab('journal');
-  }
+  const syncTab = () => switchDashboardTab(location.hash === '#journal' ? 'journal' : 'history');
+  window.addEventListener('hashchange', syncTab);
+  syncTab();
 }
 
 /**
@@ -73,6 +63,10 @@ function populateProfileHUD(profile) {
   if (profileName) profileName.textContent = displayName;
   if (profileEmail) profileEmail.textContent = profile.email || "100% On-Device Profile";
 
+  if (profile.isMinor) {
+    profile.targetCalories = null;
+    profile.weightGoal = null;
+  }
   if (profileAge) {
     profileAge.textContent = profile.isMinor ? `Minor (${profile.age || '<18'} yrs - Gated)` : `Adult (${profile.age || '25+'} yrs - Verified)`;
     profileAge.style.color = profile.isMinor ? '#0284C7' : '#166534';
@@ -103,6 +97,11 @@ function populateProfileHUD(profile) {
     statCalorieBudget.textContent = profile.targetCalories ? `${profile.targetCalories.toLocaleString()} kcal / day` : '2,000 kcal / day';
   }
 
+  if (profile.isMinor) {
+    if (statCalorieBudget) statCalorieBudget.textContent = '—';
+    if (profileTDEE) profileTDEE.textContent = '—';
+    if (profileWeightGoal) profileWeightGoal.textContent = 'Not set';
+  }
   if (statGoalName) {
     statGoalName.textContent = profile.weightGoal ? `Goal: ${profile.weightGoal}` : "Target Daily Intake";
   }
@@ -112,14 +111,7 @@ function populateProfileHUD(profile) {
  * Scan Telemetry History Table & Statistics
  */
 function initScanHistory() {
-  let history = getScanHistory();
-
-  // If completely empty on first visit, seed demo history
-  if (!history || history.length === 0) {
-    history = INITIAL_DEMO_SCANS;
-    saveScanHistory(history);
-  }
-
+  const history = getScanHistory();
   updateSummaryStats(history);
   renderHistoryTable(history);
 
@@ -154,17 +146,11 @@ function initScanHistory() {
 function getScanHistory() {
   try {
     const raw = localStorage.getItem(SCAN_HISTORY_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const rows = JSON.parse(raw);
+    return Array.isArray(rows) ? rows.filter(row => row && Number.isFinite(row.healthScore) &&
+      [1,2,3,4].includes(row.nova) && typeof row.name === 'string') : [];
   } catch {
     return [];
-  }
-}
-
-function saveScanHistory(items) {
-  try {
-    localStorage.setItem(SCAN_HISTORY_KEY, JSON.stringify(items));
-  } catch (e) {
-    console.warn("Failed to save scan history:", e);
   }
 }
 
@@ -192,6 +178,12 @@ function updateSummaryStats(items) {
   if (countEl) countEl.textContent = `${items.length} Scans`;
   if (upfEl) upfEl.textContent = `${upfPct}% UPF`;
   if (upfSubEl) upfSubEl.textContent = `${upfCount} of ${items.length} in NOVA Group 4`;
+}
+
+function escapeCell(value) {
+  const node = document.createElement('span');
+  node.textContent = String(value ?? '');
+  return node.innerHTML;
 }
 
 function renderHistoryTable(items) {
@@ -229,10 +221,10 @@ function renderHistoryTable(items) {
     return `
       <tr style="border-bottom: 1px solid var(--color-border); transition: background 0.15s ease;" onmouseover="this.style.background='#FAF8F5'" onmouseout="this.style.background='transparent'">
         <td style="padding: 0.85rem 0.5rem; font-weight: 700; color: var(--color-text-main);">
-          ${item.name}
+          ${escapeCell(item.name)}
         </td>
         <td style="padding: 0.85rem 0.5rem; color: var(--color-text-muted); font-size: 0.82rem;">
-          ${item.cat}
+          ${escapeCell(item.cat)}
         </td>
         <td style="padding: 0.85rem 0.5rem;">
           <span style="font-size: 0.72rem; font-weight: 700; background: ${novaBg}; color: ${novaColor}; padding: 0.2rem 0.5rem; border-radius: 6px;">
@@ -243,10 +235,10 @@ function renderHistoryTable(items) {
           ${item.healthScore}/100
         </td>
         <td style="padding: 0.85rem 0.5rem; font-weight: 800; font-family: var(--font-family-display); color: #0284C7;">
-          ${item.goalScore || Math.round(item.healthScore * 0.9)}/100
+          ${Number.isFinite(item.goalScore) ? item.goalScore + '/100' : '—'}
         </td>
         <td style="padding: 0.85rem 0.5rem; color: var(--color-text-muted); font-size: 0.78rem; text-align: right;">
-          ${item.date}
+          ${escapeCell(item.date)}
         </td>
       </tr>
     `;
@@ -263,14 +255,14 @@ function bindTabNavigation() {
   if (btnHistory) {
     btnHistory.addEventListener('click', () => {
       switchDashboardTab('history');
-      window.history.replaceState(null, '', 'dashboard.html');
+      window.history.replaceState(null, '', location.pathname);
     });
   }
 
   if (btnJournal) {
     btnJournal.addEventListener('click', () => {
       switchDashboardTab('journal');
-      window.history.replaceState(null, '', 'dashboard.html#journal');
+      window.history.replaceState(null, '', location.pathname + '#journal');
     });
   }
 }
@@ -311,7 +303,7 @@ function initSnackJournal(profile) {
     <label class="journal-snack-item">
       <input type="checkbox" class="journal-item-chk" data-index="${idx}" style="accent-color: var(--color-primary); width: 1.1rem; height: 1.1rem; cursor: pointer;">
       <div style="flex: 1;">
-        <div style="font-size: 0.86rem; font-weight: 700; color: var(--color-text-main);">${item.name}</div>
+        <div style="font-size: 0.86rem; font-weight: 700; color: var(--color-text-main);">${escapeCell(item.name)}</div>
         <div style="font-size: 0.74rem; color: var(--color-text-muted);">
           ${item.calories} kcal • ${item.sodium}mg Na • ${item.sugar}g Sugar
         </div>
@@ -322,7 +314,7 @@ function initSnackJournal(profile) {
   const checkboxes = container.querySelectorAll('.journal-item-chk');
 
   function calculateJournalImpact() {
-    const calLimit = parseFloat(calLimitInput.value) || 2000;
+    const calLimit = calLimitInput.checkValidity() && calLimitInput.valueAsNumber > 0 ? calLimitInput.valueAsNumber : 2000;
     const sodLimit = 2000; // FSSAI 2000mg limit
     const sugLimit = 25;   // WHO 25g guideline
 
@@ -371,6 +363,7 @@ function initSnackJournal(profile) {
     }
   }
 
+  calculateJournalImpact();
   calLimitInput.addEventListener('input', calculateJournalImpact);
   checkboxes.forEach(c => c.addEventListener('change', calculateJournalImpact));
 }

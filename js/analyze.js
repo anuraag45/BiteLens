@@ -221,9 +221,8 @@ export async function performOpticalOCR(imageFileOrUrl, onProgress = () => {}) {
   try {
     const bitmap = await createImageBitmap(imageFileOrUrl);
     bitmap.close();
-    const result = await Tesseract.recognize(
-      imageFileOrUrl,
-      'eng',
+    const worker = await Tesseract.createWorker(
+      'eng', 1,
       {
         workerPath: new URL('/ocr/worker.min.js', location.origin).href,
         corePath: new URL('/ocr/tesseract-core-lstm.wasm.js', location.origin).href,
@@ -236,22 +235,19 @@ export async function performOpticalOCR(imageFileOrUrl, onProgress = () => {}) {
       }
     );
 
+    let result;
+    try {
+      result = await worker.recognize(imageFileOrUrl, {}, { text: true, blocks: true });
+    } finally {
+      await worker.terminate();
+    }
     const fullText = result.data.text || '';
     if (!fullText.trim()) return { success: false, error: 'No readable text' };
-    const words = [];
-
-    // Extract word bounding boxes
-    if (result.data.words && Array.isArray(result.data.words)) {
-      result.data.words.forEach(w => {
-        if (w.text && w.bbox) {
-          words.push({
-            text: w.text,
-            bbox: w.bbox, // { x0, y0, x1, y1 }
-            confidence: w.confidence
-          });
-        }
-      });
-    }
+    const words = (result.data.blocks ?? [])
+      .flatMap(block => block.paragraphs ?? [])
+      .flatMap(paragraph => paragraph.lines ?? [])
+      .flatMap(line => line.words ?? [])
+      .filter(word => word.text && word.bbox);
 
     // Correlate detected additives with their bounding box positions
     const detectedAdditives = extractAdditivesFromText(fullText);
@@ -380,7 +376,8 @@ export async function lookupBarcodeTelemetry(barcode) {
             calories: nutriments['energy-kcal_100g'],
             protein: nutriments.proteins_100g,
             carbs: nutriments.carbohydrates_100g,
-            fat: nutriments.fat_100g
+            fat: nutriments.fat_100g,
+            fibre: nutriments.fiber_100g
           },
           biteLensScore: scoreData.score,
           source: 'Open Food Facts',

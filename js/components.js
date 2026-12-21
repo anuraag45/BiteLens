@@ -74,7 +74,7 @@ export function renderComponents() {
   const headerContainer = document.getElementById('site-header-container');
   const footerContainer = document.getElementById('site-footer-container');
 
-  const currentPath = window.location.pathname.split('/').pop() || 'index.html';
+  const currentPath = (location.pathname.split('/').pop() || 'index').replace(/(\.html)?$/, '.html');
   const profile = getUserProfile();
 
   // 1. Header Rendering / Hydration
@@ -121,7 +121,7 @@ export function renderComponents() {
 
     // Hydrate dynamic user goal badge if profile exists in on-device storage
     const actionContainer = headerContainer.querySelector('#header-user-action');
-    if (actionContainer && profile) {
+    if (actionContainer && profile?.targetCalories && !profile.isMinor) {
       actionContainer.innerHTML = `
         <a href="health-calculator.html" style="text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; background: #FFFFFF; border: 1.5px solid rgba(59, 122, 87, 0.3); padding: 0.3rem 0.75rem; border-radius: var(--radius-pill); font-size: 0.8rem; font-weight: 700; color: var(--color-primary);">
           <span>👤</span>
@@ -220,6 +220,12 @@ export function renderComponents() {
     document.body.classList.remove('mobile-drawer-open');
   };
 
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && mobileDrawer?.classList.contains('open')) {
+      closeDrawer();
+      drawerToggleBtn?.focus();
+    }
+  });
   drawerToggleBtn?.addEventListener('click', openDrawer);
   drawerCloseBtn?.addEventListener('click', closeDrawer);
   drawerBackdrop?.addEventListener('click', closeDrawer);

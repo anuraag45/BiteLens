@@ -202,7 +202,8 @@ export function initBMICalculator() {
     });
   });
 
-  if (asianToggle) asianToggle.addEventListener('change', calculateAndRender);
+  form.addEventListener('input', calculateAndRender);
+  form.addEventListener('change', calculateAndRender);
 
   [weightInput, heightCmInput, heightFtInput, heightInInput, ageInput].forEach(input => {
     if (input) input.addEventListener('input', calculateAndRender);
@@ -214,6 +215,10 @@ export function initBMICalculator() {
     if (pediatricNotice) pediatricNotice.style.display = 'none';
 
     try {
+      const activeFields = [ageInput, weightInput, ...(currentHeightUnit === 'cm' ? [heightCmInput] : [heightFtInput, heightInInput])];
+      const invalid = activeFields.find(input => !input.validity.valid);
+      if (invalid) throw new Error(invalid.validationMessage);
+      if (!ageInput.value) return;
       const rawWeight = parseFloat(weightInput?.value);
       if (isNaN(rawWeight) || rawWeight <= 0) return;
 
@@ -269,11 +274,12 @@ export function initBMICalculator() {
       // Update local profile
       const existing = getUserProfile() || {};
       saveUserProfile({
-        ...existing,
+        ...(age < 18 || existing.isMinor ? {} : existing),
         weightKg: Math.round(weightKg * 10) / 10,
         heightCm: Math.round(heightM * 100),
         bmi,
         bmiCategory: catInfo.category,
+        isMinor: age < 18,
         age
       });
     } catch (err) {
@@ -305,8 +311,8 @@ export function initCalorieCalculator() {
   const heightFtInGroup = document.getElementById('cal-height-ftin-group');
   const weightLabelUnit = document.getElementById('cal-weight-unit-label');
 
-  const resultContainer = document.getElementById('calorie-result');
-  const errorContainer = document.getElementById('calorie-error');
+  const resultContainer = document.getElementById('cal-result');
+  const errorContainer = document.getElementById('cal-error');
 
   let currentWeightUnit = 'kg';
   let currentHeightUnit = 'cm';
@@ -349,6 +355,10 @@ export function initCalorieCalculator() {
     try {
       const sex = sexSelect?.value || document.querySelector('input[name="cal-sex"]:checked')?.value || 'male';
       const age = parseInt(ageInput?.value, 10);
+      const activeFields = [ageInput, weightInput, ...(currentHeightUnit === 'cm' ? [heightCmInput] : [heightFtInput, heightInInput])];
+      const invalid = activeFields.find(input => !input.validity.valid);
+      if (invalid) throw new Error(invalid.validationMessage);
+      if (!ageInput.value) return;
       const rawWeight = parseFloat(weightInput?.value);
 
       if (!sex || isNaN(age) || isNaN(rawWeight) || age <= 0 || rawWeight <= 0) {
@@ -371,7 +381,7 @@ export function initCalorieCalculator() {
       if (isNaN(heightCm) || heightCm <= 0) return;
 
       const activity = activitySelect?.value || 'sedentary';
-      let goal = goalSelect?.value || 'maintain';
+      const goal = goalSelect?.value || 'maintain';
 
       // Pediatric Gating: Under 18 years
       if (age < 18) {
@@ -379,11 +389,11 @@ export function initCalorieCalculator() {
           pediatricGatingBanner.style.display = 'block';
         }
         if (goal === 'deficit' || goal === 'mild_deficit') {
-          goal = 'maintain'; // Gate weight loss
           if (goalSelect) goalSelect.value = 'maintain';
         }
+        saveUserProfile({ age, sex, weightKg, heightCm, isMinor: true });
+        return;
       }
-
       const bmr = calculateBMR(sex, age, weightKg, heightCm);
       const tdee = calculateTDEE(bmr, activity);
       const targetCalories = calculateGoalCalories(tdee, goal, age);
@@ -392,26 +402,20 @@ export function initCalorieCalculator() {
       const fatG = Math.round((targetCalories * 0.25) / 9);
       const carbG = Math.round((targetCalories * 0.50) / 4);
 
-      const bmrEl = document.getElementById('bmr-val');
-      const tdeeEl = document.getElementById('tdee-val');
-      const goalValEl = document.getElementById('goal-val') || document.getElementById('target-cal-val');
-      const goalGroupEl = document.getElementById('goal-result-group');
+      const bmrEl = document.getElementById('bmr-value');
+      const tdeeEl = document.getElementById('tdee-value');
+      const goalValEl = document.getElementById('goal-cal-value');
+      const macroProt = document.getElementById('macro-protein');
+      const macroFat = document.getElementById('macro-fat');
+      const macroCarb = document.getElementById('macro-carb');
+      const goalGroupEl = document.getElementById('goal-calories-group');
 
-      if (age < 18) {
-        if (bmrEl) bmrEl.textContent = "N/A (Pediatric)";
-        if (tdeeEl) tdeeEl.textContent = "N/A (Growth Phase)";
-        if (goalValEl) goalValEl.textContent = "Consult Pediatrician";
-        if (macroProt) macroProt.textContent = "—";
-        if (macroFat) macroFat.textContent = "—";
-        if (macroCarb) macroCarb.textContent = "—";
-      } else {
-        if (bmrEl) bmrEl.textContent = Math.round(bmr);
-        if (tdeeEl) tdeeEl.textContent = Math.round(tdee);
-        if (goalValEl) goalValEl.textContent = `${Math.round(targetCalories)} kcal`;
-        if (macroProt) macroProt.textContent = `${proteinG}g`;
-        if (macroFat) macroFat.textContent = `${fatG}g`;
-        if (macroCarb) macroCarb.textContent = `${carbG}g`;
-      }
+      if (bmrEl) bmrEl.textContent = Math.round(bmr) + ' kcal';
+      if (tdeeEl) tdeeEl.textContent = Math.round(tdee);
+      if (goalValEl) goalValEl.textContent = `${Math.round(targetCalories)} kcal`;
+      if (macroProt) macroProt.textContent = `${proteinG}g`;
+      if (macroFat) macroFat.textContent = `${fatG}g`;
+      if (macroCarb) macroCarb.textContent = `${carbG}g`;
       if (goalGroupEl) goalGroupEl.style.display = 'block';
 
       if (resultContainer) resultContainer.style.display = 'block';

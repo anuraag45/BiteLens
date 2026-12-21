@@ -244,7 +244,7 @@
           <div style="text-align: center; margin-top: 1.25rem; font-size: 0.85rem; color: var(--color-text-muted);">
             Alternatively, report issues or contribute to the open dataset on GitHub:
             <div style="margin-top: 0.5rem;">
-              <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="display: inline-flex; padding: 0.45rem 1rem; font-size: 0.82rem;">
+              <a href="https://github.com/anuraag45/BiteLens" target="_blank" rel="noopener noreferrer" class="btn btn-outline" style="display: inline-flex; padding: 0.45rem 1rem; font-size: 0.82rem;">
                 <i data-lucide="code"></i> Open GitHub Issue
               </a>
             </div>
@@ -253,7 +253,7 @@
           <div id="contact-success" class="result-box" style="display: none; background-color: #F0FDF4; border-color: #A7F3D0; margin-top: 1.5rem; text-align: center;">
             <h4 style="color: #166534; margin-bottom: 0.25rem;">Message Prepared!</h4>
             <p style="font-size: 0.88rem; color: var(--color-text-main); margin: 0;">
-              Thank you for reaching out. Your default email client has been opened with your inquiry addressed to <code>contact@bitelens.app</code>.
+              Send the draft in your email app. If it did not open, email <code>contact@bitelens.app</code>.
             </p>
           </div>
         </div>
@@ -266,6 +266,10 @@
   <script type="module" src="./js/components.js"></script>
   <script>
     function handleContactSubmit(event) {
+      event.preventDefault();
+      const data = new FormData(event.currentTarget);
+      const body = data.get('message') + '\n\n' + data.get('name') + '\n' + data.get('email');
+      location.href = 'mailto:contact@bitelens.app?subject=BiteLens%20inquiry&body=' + encodeURIComponent(body);
       const successBox = document.getElementById('contact-success');
       if (successBox) {
         successBox.style.display = 'block';

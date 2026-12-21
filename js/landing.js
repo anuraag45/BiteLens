@@ -251,7 +251,7 @@ function updateOnboardingBanner() {
   if (!profileBanner) return;
 
   const profile = getUserProfile();
-  if (profile && profile.targetCalories) {
+  if (profile && !profile.isMinor && profile.targetCalories) {
     profileBanner.innerHTML = `
       <span style="display: inline-flex; align-items: center; gap: 0.5rem; background: #E8F5E9; color: #166534; padding: 0.35rem 0.85rem; border-radius: 99px; font-size: 0.82rem; font-weight: 700;">
         <span>🎯 Active Profile:</span>
