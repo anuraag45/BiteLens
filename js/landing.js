@@ -6,11 +6,21 @@
    3. Personalized Onboarding "For You" profile status
    ========================================================================== */
 
-import { calculateBiteLensScore } from './analyze.js';
+import { scoreProduct } from './analyze.js';
 import { getUserProfile } from './calculators.js';
 import productsData from './data/products.js';
 
+const demo = productsData.find(p => p.id === 'kurkure-masala-munch');
+const swap = productsData.find(p => p.id === 'roasted-masala-makhana');
+const { score } = scoreProduct(demo);
+const swapScore = scoreProduct(swap).score;
+const summary = score === null ? 'Not enough data' : `${score}/100 (NOVA ${demo.novaGroup})`;
+const swapText = score === null || swapScore === null ? 'Not enough data' :
+  `${swap.name} (+${swapScore - score} pts)`;
+
 export function initLandingPage() {
+  document.getElementById('demo-swap').textContent = swapText;
+  document.getElementById('demo-summary').textContent = `${demo.name} · ${summary}. ${swapText}.`;
   initScrollDecode();
   initWhatsAppShareCard();
   updateOnboardingBanner();
@@ -39,25 +49,23 @@ function initScrollDecode() {
       }
     });
 
+    if (stageIndex < 3 && scoreGauge) scoreGauge.textContent = "--";
     if (stageIndex === 0) {
       labelHighlight.innerHTML = `Rice Meal (52.8%), Edible Vegetable Oil (Palmolein Oil), Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, Salt, Sugar, Acidity Regulator (INS 330), Flavor Enhancer (INS 627), Flavor Enhancer (INS 631).`;
       if (statusBadge) statusBadge.textContent = "Raw Label Captured";
-      if (scoreGauge) scoreGauge.textContent = "--";
       if (swapBox) swapBox.style.display = "none";
     } else if (stageIndex === 1) {
       labelHighlight.innerHTML = `Rice Meal (52.8%), Edible Vegetable Oil (Palmolein Oil), Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, Salt, Sugar, <span style="background: #E8F5E9; color: #166534; padding: 2px 5px; border-radius: 4px; font-weight: 700;">Acidity Regulator (INS 330)</span>, Flavor Enhancer (INS 627), Flavor Enhancer (INS 631).`;
       if (statusBadge) statusBadge.textContent = "INS 330 (Citric Acid) Identified • Low Concern";
-      if (scoreGauge) scoreGauge.textContent = "75";
       if (swapBox) swapBox.style.display = "none";
     } else if (stageIndex === 2) {
       labelHighlight.innerHTML = `Rice Meal (52.8%), Edible Vegetable Oil (Palmolein Oil), Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, Salt, Sugar, <span style="background: #E8F5E9; color: #166534; padding: 2px 4px; border-radius: 4px;">INS 330</span>, <span style="background: #FEF3C7; color: #92400E; padding: 2px 5px; border-radius: 4px; font-weight: 700;">Flavor Enhancers (INS 627, INS 631)</span>.`;
       if (statusBadge) statusBadge.textContent = "Dual Umami Multipliers (Purine Precursors) • UPF Flag";
-      if (scoreGauge) scoreGauge.textContent = "48";
       if (swapBox) swapBox.style.display = "none";
     } else {
       labelHighlight.innerHTML = `Rice Meal (52.8%), <span style="background: #FEE2E2; color: #991B1B; padding: 2px 4px; border-radius: 4px; font-weight: 700;">Palmolein Oil (34.6% Fat)</span>, Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, <span style="background: #FEE2E2; color: #991B1B; padding: 2px 4px; border-radius: 4px; font-weight: 700;">Salt (860mg Sodium)</span>, Sugar, <span style="background: #E8F5E9; color: #166534; padding: 2px 4px; border-radius: 4px;">INS 330</span>, <span style="background: #FEF3C7; color: #92400E; padding: 2px 4px; border-radius: 4px; font-weight: 700;">INS 627 & 631</span>.`;
-      if (statusBadge) statusBadge.textContent = "Final BiteLens Score: 26/100 (NOVA 4 Ultra-Processed)";
-      if (scoreGauge) scoreGauge.textContent = "26";
+      if (statusBadge) statusBadge.textContent = summary;
+      if (scoreGauge) scoreGauge.textContent = score ?? '—';
       if (swapBox) swapBox.style.display = "block";
     }
   }
@@ -92,7 +100,9 @@ function initWhatsAppShareCard() {
   const canvas = document.getElementById('whatsapp-preview-canvas');
   if (!genBtn || !canvas) return;
 
-  function renderCard(productName = "Kurkure Masala Munch", score = 26, category = "NOVA Group 4 (Ultra-Processed)") {
+  function renderCard() {
+    const productName = demo.name;
+    const category = `NOVA Group ${demo.novaGroup}`;
     const ctx = canvas.getContext('2d');
     canvas.width = 1080;
     canvas.height = 1080;
@@ -124,7 +134,7 @@ function initWhatsAppShareCard() {
     // Date
     ctx.fillStyle = '#475569';
     ctx.font = '26px sans-serif';
-    ctx.fillText('Verified FSSAI Food Analysis', 620, 164);
+    ctx.fillText('Unverified sample nutrition', 620, 164);
 
     // Product Title
     ctx.fillStyle = '#1E293B';
@@ -152,10 +162,10 @@ function initWhatsAppShareCard() {
 
     ctx.fillStyle = '#B91C1C';
     ctx.font = 'bold 120px sans-serif';
-    ctx.fillText(`${score}`, 160, 570);
+    ctx.fillText(score === null ? 'Not enough data' : String(score), 160, 570);
 
     ctx.font = 'bold 44px sans-serif';
-    ctx.fillText('/100', 315, 570);
+    if (score !== null) ctx.fillText('/100', 315, 570);
 
     ctx.fillStyle = '#7F1D1D';
     ctx.font = 'bold 26px sans-serif';
@@ -177,8 +187,8 @@ function initWhatsAppShareCard() {
     ctx.font = '26px sans-serif';
     ctx.fillText('• INS 627 (Disodium Guanylate)', 580, 490);
     ctx.fillText('• INS 631 (Disodium Inosinate)', 580, 535);
-    ctx.fillText('• 860mg Sodium (43% Daily Limit)', 580, 580);
-    ctx.fillText('• Palmolein Oil (34.6g Fat)', 580, 625);
+    ctx.fillText(`• ${demo.macrosPer100g.sodium}mg Sodium`, 580, 580);
+    ctx.fillText(`• ${demo.macrosPer100g.fat}g Fat`, 580, 625);
 
     // Healthy Swap Recommendation
     ctx.fillStyle = '#ECFDF5';
@@ -193,12 +203,12 @@ function initWhatsAppShareCard() {
     ctx.fillText('✨ RECOMMENDED HEALTHY SWAP:', 160, 785);
 
     ctx.font = 'bold 36px sans-serif';
-    ctx.fillText('Roasted Masala Makhana (+66 Score Upgrade)', 160, 840);
+    ctx.fillText(swapText, 160, 840);
 
     // Footer Watermark
     ctx.fillStyle = '#94A3B8';
     ctx.font = '26px sans-serif';
-    ctx.fillText('Scan your snacks on bitelens.app • 100% On-Device & Private', 120, 950);
+    ctx.fillText('Scripted example · Check the package for current nutrition values.', 120, 950);
   }
 
   function roundRect(ctx, x, y, width, height, radius) {
@@ -232,10 +242,10 @@ function initWhatsAppShareCard() {
       const shareText = encodeURIComponent(
         `🔍 BiteLens Food Audit Report:\n` +
         `Product: Kurkure Masala Munch\n` +
-        `Score: 26/100 (NOVA 4 Ultra-Processed)\n` +
+        `Unverified sample nutrition · ${summary}\n` +
         `Additives Detected: INS 330, INS 627, INS 631\n` +
-        `Sodium: 860mg (43% Daily Limit)\n` +
-        `Recommended Clean Swap: Roasted Masala Makhana (+66 pts upgrade!)\n\n` +
+        `Sodium: ${demo.macrosPer100g.sodium}mg\n` +
+        `Swap: ${swapText}\n\n` +
         `Check your food ingredients on https://bitelenss.vercel.app`
       );
       window.open(`https://api.whatsapp.com/send?text=${shareText}`, '_blank');
@@ -255,7 +265,7 @@ function updateOnboardingBanner() {
     profileBanner.innerHTML = `
       <span style="display: inline-flex; align-items: center; gap: 0.5rem; background: #E8F5E9; color: #166534; padding: 0.35rem 0.85rem; border-radius: 99px; font-size: 0.82rem; font-weight: 700;">
         <span>🎯 Active Profile:</span>
-        <span>${profile.targetCalories} kcal • ${profile.weightGoal || 'Maintenance'} (Scores reading for you)</span>
+        <span>${profile.targetCalories} kcal • ${profile.weightGoal || 'Maintenance'}</span>
       </span>
     `;
   }

@@ -6,6 +6,7 @@
    ========================================================================== */
 
 import productsData from './data/products.js';
+import { scoreProduct } from './analyze.js';
 
 export class SwapsEngine {
   constructor(products = productsData) {
@@ -21,7 +22,7 @@ export class SwapsEngine {
       ? this.productMap.get(productIdOrObj) 
       : productIdOrObj;
 
-    if (!product) return [];
+    if (!product || scoreProduct(product).score === null) return [];
 
     // 1. Explicit curated swaps defined on the product
     if (Array.isArray(product.swaps) && product.swaps.length > 0) {
@@ -34,13 +35,13 @@ export class SwapsEngine {
     // 2. Dynamic heuristic fallback: search for same or adjacent category with lower NOVA & higher score
     const candidates = this.products.filter(item => {
       if (item.id === product.id) return false;
-      const isHealthier = (item.biteLensScore || 0) > (product.biteLensScore || 0);
+      const isHealthier = scoreProduct(item).score > scoreProduct(product).score;
       const isLowerNova = (item.novaGroup || 4) < (product.novaGroup || 4);
       return isHealthier && (isLowerNova || item.novaGroup <= 2);
     });
 
     // Sort by BiteLens Score descending
-    candidates.sort((a, b) => (b.biteLensScore || 0) - (a.biteLensScore || 0));
+    candidates.sort((a, b) => scoreProduct(b).score - scoreProduct(a).score);
 
     return candidates.slice(0, 2).map(alt => this.buildSwapComparison(product, alt));
   }
@@ -71,11 +72,16 @@ export class SwapsEngine {
       advantages.push(`Upgrade from NOVA 4 Ultra-Processed to NOVA ${swap.novaGroup} Whole Food`);
     }
 
+    const swapScore = scoreProduct(swap).score;
+    const originalScore = scoreProduct(original).score;
+    const scoreImprovement = swapScore === null || originalScore === null ? null : swapScore - originalScore;
     return {
       swapProduct: swap,
-      scoreImprovement: (swap.biteLensScore || 85) - (original.biteLensScore || 40),
-      advantages: advantages.length > 0 ? advantages : [`Cleaner ingredients with 0 synthetic additives`],
-      headlineVerdict: `Swap to ${swap.name} for an instant score upgrade (+${(swap.biteLensScore || 85) - (original.biteLensScore || 40)} pts)`
+      swapScore,
+      scoreImprovement,
+      advantages,
+      headlineVerdict: scoreImprovement === null ? 'Not enough data' :
+        `${swap.name} (${scoreImprovement > 0 ? '+' : ''}${scoreImprovement} pts)`
     };
   }
 

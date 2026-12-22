@@ -17,13 +17,18 @@ import Tesseract from 'tesseract.js';
  * Base = 100. Deductions are itemized and verifiable.
  */
 export function calculateBiteLensScore(options = {}) {
-  const {
-    novaGroup = 4,
-    additives = [],
-    macros = {},
-    userGoal = 'maintenance' // 'fat_loss', 'muscle_gain', 'maintenance', 'low_sodium', 'clean_eating'
-  } = options;
-
+  const { novaGroup, additives = [], macros } = options ?? {};
+  const sodium = macros?.sodium;
+  const fat = macros?.fat;
+  const addedSugar = macros?.addedSugar ?? macros?.sugar;
+  const sugarLabel = macros?.addedSugar == null ? 'Total Sugars' : 'Added Sugars';
+  const knownNova = [1, 2, 3, 4].includes(novaGroup);
+  if (!knownNova || ![sodium, fat, addedSugar].every(n => Number.isFinite(n) && n >= 0)) {
+    return {
+      score: null, tier: 'Not enough data', novaGroup: knownNova ? novaGroup : null,
+      tierColor: '#475569', tierBg: '#F1F5F9', breakdown: []
+    };
+  }
   let base = 100;
   const breakdown = [];
 
@@ -59,13 +64,10 @@ export function calculateBiteLensScore(options = {}) {
   base -= Math.min(35, additiveTotalPenalty); // Cap additive penalty at 35 to prevent negative sub-totals
 
   // 3. Nutritional Threshold Penalties (WHO & FSSAI benchmarks per 100g)
-  const sodium = macros.sodium || 0; // mg
-  const addedSugar = macros.addedSugar !== undefined ? macros.addedSugar : (macros.sugar || 0); // g
-  const fat = macros.fat || 0; // g
 
   if (sodium >= 800) {
     base -= 12;
-    breakdown.push({ factor: `High Sodium Density (${sodium}mg / 100g, >40% WHO limit)`, penalty: -12, type: "nutrition" });
+    breakdown.push({ factor: `High Sodium Density (${sodium}mg / 100g)`, penalty: -12, type: "nutrition" });
   } else if (sodium >= 500) {
     base -= 6;
     breakdown.push({ factor: `Moderate Sodium (${sodium}mg / 100g)`, penalty: -6, type: "nutrition" });
@@ -73,10 +75,10 @@ export function calculateBiteLensScore(options = {}) {
 
   if (addedSugar >= 15) {
     base -= 12;
-    breakdown.push({ factor: `High Added Sugars (${addedSugar}g / 100g, >60% WHO guideline)`, penalty: -12, type: "nutrition" });
+    breakdown.push({ factor: `High ${sugarLabel} (${addedSugar}g / 100g)`, penalty: -12, type: "nutrition" });
   } else if (addedSugar >= 8) {
     base -= 6;
-    breakdown.push({ factor: `Moderate Added Sugars (${addedSugar}g / 100g)`, penalty: -6, type: "nutrition" });
+    breakdown.push({ factor: `Moderate ${sugarLabel} (${addedSugar}g / 100g)`, penalty: -6, type: "nutrition" });
   }
 
   if (fat >= 25) {
@@ -84,32 +86,6 @@ export function calculateBiteLensScore(options = {}) {
     breakdown.push({ factor: `High Fat / Palmolein Density (${fat}g / 100g)`, penalty: -6, type: "nutrition" });
   }
 
-  // 4. Personal Goal Adjustment (+/- up to 8 points)
-  let goalModifier = 0;
-  if (userGoal === 'fat_loss') {
-    if ((macros.calories || 0) > 450) {
-      goalModifier = -6;
-      breakdown.push({ factor: "Caloric Density Penalty for Fat Loss Goal", penalty: -6, type: "goal" });
-    } else if ((macros.calories || 0) < 150) {
-      goalModifier = +4;
-      breakdown.push({ factor: "Low Calorie Density Bonus for Fat Loss Goal", penalty: +4, type: "goal" });
-    }
-  } else if (userGoal === 'muscle_gain') {
-    if ((macros.protein || 0) >= 12) {
-      goalModifier = +8;
-      breakdown.push({ factor: "High Protein Density Bonus for Muscle Building", penalty: +8, type: "goal" });
-    } else if ((macros.protein || 0) < 3) {
-      goalModifier = -4;
-      breakdown.push({ factor: "Low Protein Density for Muscle Goal", penalty: -4, type: "goal" });
-    }
-  } else if (userGoal === 'low_sodium') {
-    if (sodium > 400) {
-      goalModifier = -8;
-      breakdown.push({ factor: "Elevated Sodium Penalty for Low-Sodium Profile", penalty: -8, type: "goal" });
-    }
-  }
-
-  base += goalModifier;
   const finalScore = Math.max(5, Math.min(100, Math.round(base)));
 
   // Tier Classification
@@ -138,40 +114,50 @@ export function calculateBiteLensScore(options = {}) {
     tierBg,
     novaGroup,
     breakdown,
-    userGoal
   };
 }
 
 /**
- * Extracts recognized INS codes, E-numbers, and additive names from raw ingredient OCR text.
+ * Keep unknown declarations visible without assigning an unsupported penalty.
  */
+export function resolveAdditive(code) {
+  return ADDITIVE_DATABASE.find(item => INSNormalizer.matchCode(code, item.code) ||
+    INSNormalizer.matchCode(code, item.eCode)) ??
+    { code, name: 'not recognised', riskLevel: 'unknown', penaltyWeight: 0 };
+}
+
+export function scoreProduct(product) {
+  return calculateBiteLensScore({
+    novaGroup: product.novaGroup,
+    macros: product.macrosPer100g,
+    additives: (product.detectedAdditives ?? []).map(resolveAdditive)
+  });
+}
+
 export function extractAdditivesFromText(rawText) {
   if (!rawText || typeof rawText !== 'string') return [];
   const text = rawText.replace(/\n+/g, ' ');
 
   const detected = [];
   const seenCodes = new Set();
-
-  // 1. Regex matching for INS and E-numbers (e.g. "INS 621", "INS-621", "E 322", "INS 500(ii)", "150d", "160a(i)")
-  const codeRegex = /\b(?:INS[-:\s]*|E[-:\s]*)?([0-9Il|OoDqQsS$bBzZ]{3,4}[a-zA-Z]?(?:\([a-zA-Z0-9]+\))?)/gi;
-  let match;
-
-  while ((match = codeRegex.exec(text)) !== null) {
-    const rawToken = match[1];
-    const norm = INSNormalizer.normalizeCode(rawToken);
-    if (!norm.number) continue;
-
-    // Find in database
-    const entry = ADDITIVE_DATABASE.find(item => INSNormalizer.matchCode(norm.number, item.code) || INSNormalizer.matchCode(norm.number, item.eCode));
-    if (entry && !seenCodes.has(entry.code)) {
-      seenCodes.add(entry.code);
-      detected.push({
-        ...entry,
-        rawMatched: match[0],
-        startIndex: match.index,
-        endIndex: match.index + match[0].length
-      });
-    }
+  // Bare numbers need a labelled additive list. A mixed list can start
+  // with "Contains" when another entry explicitly identifies the list.
+  const list = /\b(additives?|acidity regulators?|colou?rs?|preservatives?|flavou?r enhancers?|emulsifiers?|stabili[sz]ers?|antioxidants?|sweeteners?|raising agents?|thickeners?|contains|INS|E\b)\s*:?\s*[\[(]*\s*((?:(?:INS|E)[-:\s]*)?\d{3,4}[a-z]?(?:\([ivx]+\))?(?:[\])]?\s*(?:[,;&]|\band\b)\s*[\[(]?\s*(?:(?:INS|E)[-:\s]*)?\d{3,4}[a-z]?(?:\([ivx]+\))?)*)/gi;
+  const ranges = [];
+  for (const match of text.matchAll(list)) {
+    if (/^contains$/i.test(match[1]) && !/\b(?:INS|E)[-:\s]*\d/i.test(match[2])) continue;
+    ranges.push([match.index, match.index + match[0].length]);
+  }
+  const codes = /\b(?:(INS|E)[-:\s]*)?(\d{3,4}[a-z]?(?:\([ivx]+\))?)(?![\w%]|\.\d|[/-]\d|\s*(?:mg|kg|g|ml|kcal|kj|days?|months?|years?)\b)/gi;
+  for (const match of text.matchAll(codes)) {
+    if (!match[1] && !ranges.some(([a, b]) => match.index >= a && match.index < b)) continue;
+    const number = match[2].toLowerCase();
+    if (/^\d+[gl]$/.test(number)) continue;
+    const code = match[1]?.toUpperCase() === 'E' ? 'E' + number : 'INS ' + number;
+    const entry = resolveAdditive(code);
+    if (seenCodes.has(entry.code)) continue;
+    seenCodes.add(entry.code);
+    detected.push({ ...entry, rawMatched: match[0], startIndex: match.index, endIndex: match.index + match[0].length });
   }
 
   // 2. Additive Name & Alias matching (e.g. "Monosodium Glutamate", "MSG", "Tartrazine", "Carrageenan")
@@ -297,7 +283,7 @@ function correlateBoxesWithAdditives(words, additives) {
       annotated.push({
         additive: add,
         bbox: { x0: minX, y0: minY, x1: maxX, y1: maxY },
-        color: add.riskLevel === 'caution' ? '#DC2626' : (add.riskLevel === 'moderate' ? '#D97706' : '#16A34A')
+        color: add.riskLevel === 'unknown' ? '#475569' : add.riskLevel === 'caution' ? '#DC2626' : (add.riskLevel === 'moderate' ? '#D97706' : '#16A34A')
       });
     }
   });
@@ -307,7 +293,7 @@ function correlateBoxesWithAdditives(words, additives) {
 
 /**
  * Universal Barcode Telemetry Resolver.
- * Queries local verified catalog first, then Open Food Facts API as fallback.
+ * Queries local sample catalog first, then Open Food Facts API as fallback.
  */
 export async function lookupBarcodeTelemetry(barcode) {
   if (!barcode) return null;
@@ -316,11 +302,7 @@ export async function lookupBarcodeTelemetry(barcode) {
   // 1. Check local catalog
   const localMatch = productsData.find(p => p.barcode === cleanCode || p.id === cleanCode);
   if (localMatch) {
-    const scoreData = calculateBiteLensScore({
-      novaGroup: localMatch.novaGroup,
-      additives: localMatch.detectedAdditives.map(code => ADDITIVE_DATABASE.find(a => a.code === code)).filter(Boolean),
-      macros: localMatch.macrosPer100g
-    });
+    const scoreData = scoreProduct(localMatch);
 
     return {
       source: 'local_catalog',
@@ -340,19 +322,19 @@ export async function lookupBarcodeTelemetry(barcode) {
       if (json.status === 1 && json.product && typeof json.product === 'object') {
         const prod = json.product;
         const ingText = prod.ingredients_text || prod.ingredients_text_en || '';
-        if (!ingText.trim() || !prod.nutriments || !prod.nova_group) throw new Error('Incomplete label');
+        if (!ingText.trim()) throw new Error('Incomplete label');
         const detected = extractAdditivesFromText(ingText);
-        const nova = parseInt(prod.nova_group, 10) || (detected.length > 1 ? 4 : 3);
-        
-        const nutriments = prod.nutriments || {};
+        const nova = /^[1-4]$/.test(String(prod.nova_group)) ? Number(prod.nova_group) : null;
+        const n = prod.nutriments ?? {};
         const macros = {
-          calories: nutriments['energy-kcal_100g'] || nutriments['energy-kcal'] || 0,
-          protein: nutriments.proteins_100g || 0,
-          carbs: nutriments.carbohydrates_100g || 0,
-          sugar: nutriments.sugars_100g || 0,
-          addedSugar: nutriments['added-sugars_100g'] || nutriments.sugars_100g || 0,
-          fat: nutriments.fat_100g || 0,
-          sodium: (nutriments.sodium_100g ? nutriments.sodium_100g * 1000 : (nutriments.salt_100g ? nutriments.salt_100g * 400 : 0))
+          calories: n['energy-kcal_100g'],
+          protein: n.proteins_100g,
+          carbs: n.carbohydrates_100g,
+          sugar: n.sugars_100g,
+          addedSugar: n['added-sugars_100g'],
+          fat: n.fat_100g,
+          sodium: Number.isFinite(n.sodium_100g) ? n.sodium_100g * 1000 :
+            Number.isFinite(n.salt_100g) ? n.salt_100g * 400 : undefined
         };
 
         const scoreData = calculateBiteLensScore({
@@ -373,13 +355,12 @@ export async function lookupBarcodeTelemetry(barcode) {
           novaGroup: nova,
           macrosPer100g: macros,
           diaryValues: {
-            calories: nutriments['energy-kcal_100g'],
-            protein: nutriments.proteins_100g,
-            carbs: nutriments.carbohydrates_100g,
-            fat: nutriments.fat_100g,
-            fibre: nutriments.fiber_100g
+            calories: n['energy-kcal_100g'],
+            protein: n.proteins_100g,
+            carbs: n.carbohydrates_100g,
+            fat: n.fat_100g,
+            fibre: n.fiber_100g
           },
-          biteLensScore: scoreData.score,
           source: 'Open Food Facts',
           swaps: []
         };

@@ -14,7 +14,17 @@
 import { sanitizeInput, sanitizeSQL } from './security.js';
 import { Trie, LRUCache, FuzzyMatcher, INSNormalizer } from './data-structures.js';
 
+// Codex CXG 36-1989, INS 110 and 122, page 5. Identity and class only.
+const colourSource = 'https://www.fao.org/fao-who-codexalimentarius/sh-proxy/en/?lnk=1&url=https%3A%2F%2Fworkspace.fao.org%2Fsites%2Fcodex%2FStandards%2FCXG+36-1989%2FCXG_036e.pdf#page=5';
 export const ADDITIVE_DATABASE = [
+  ...[
+    { code: 'INS 110', eCode: 'E110', name: 'Sunset Yellow FCF', aliases: ['Sunset Yellow'] },
+    { code: 'INS 122', eCode: 'E122', name: 'Azorubine', aliases: ['Carmoisine'] }
+  ].map(entry => ({
+    ...entry, category: 'Colour', source: colourSource, riskLevel: 'unknown',
+    penaltyWeight: 0, plainText: 'Food colour listed in Codex CXG 36-1989.',
+    fssaiStatus: 'Not assessed', evidenceConcern: 'Not assessed', commonFoods: 'Not assessed'
+  })),
   {
     code: "INS 621",
     eCode: "E 621",
@@ -550,7 +560,11 @@ function renderCards(list) {
     let riskBadgeBg = '#E8F5E9';
     let riskLabel = 'Low Concern';
 
-    if (item.riskLevel === 'caution') {
+    if (item.riskLevel === 'unknown') {
+      riskLabel = 'Not assessed';
+      riskBadgeColor = '#475569';
+      riskBadgeBg = '#F1F5F9';
+    } else if (item.riskLevel === 'caution') {
       riskBadgeColor = '#B91C1C';
       riskBadgeBg = '#FEE2E2';
       riskLabel = 'Caution Flag';

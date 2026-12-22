@@ -4,7 +4,7 @@
    ========================================================================== */
 
 import { defaultSwapsEngine } from './swaps.js';
-import productsData from './data/products.js';
+import { scoreProduct, resolveAdditive } from './analyze.js';
 
 export function initComparison() {
   const container = document.getElementById('compare-presets-bar');
@@ -41,7 +41,7 @@ function renderComparison(matchup) {
   renderProductCard('prod-a', prodA, `✓ <strong>BiteLens Verdict:</strong> ${comparison.headlineVerdict}`);
 
   // Render Product B (Ultra-Processed Option)
-  const penaltyNotice = `⚠ <strong>BiteLens Flag:</strong> Ultra-processed formulation with ${prodB.detectedAdditives?.length || 0} synthetic additives.`;
+  const penaltyNotice = 'Unverified sample nutrition';
   renderProductCard('prod-b', prodB, penaltyNotice);
 
   // Render Delta Callout Banner
@@ -56,20 +56,20 @@ function renderComparison(matchup) {
           </div>
         </div>
         <span style="font-size: 1.1rem; font-weight: 800; font-family: var(--font-family-display); background: var(--color-primary); color: #FFFFFF; padding: 0.35rem 0.85rem; border-radius: 99px;">
-          +${comparison.scoreImprovement} Points
+          ${comparison.scoreImprovement === null ? 'Not enough data' : `${comparison.scoreImprovement} Points`}
         </span>
       </div>
     `;
   }
 }
 
-function renderProductCard(prefix, prod, verdictHTML) {
+export function renderProductCard(prefix, prod, verdictHTML) {
   const nameEl = document.getElementById(`name-${prefix}`);
   const catEl = document.getElementById(`cat-${prefix}`);
   const iconEl = document.getElementById(`icon-${prefix}`);
   const healthEl = document.getElementById(`health-${prefix}`);
   const novaEl = document.getElementById(`nova-${prefix}`);
-  const goalEl = document.getElementById(`goal-${prefix}`);
+  const { score } = scoreProduct(prod);
   const procEl = document.getElementById(`proc-${prefix}`);
   const additivesEl = document.getElementById(`additives-${prefix}`);
   const fatEl = document.getElementById(`fat-${prefix}`);
@@ -79,12 +79,15 @@ function renderProductCard(prefix, prod, verdictHTML) {
   if (nameEl) nameEl.textContent = prod.name;
   if (catEl) catEl.textContent = `${prod.brand} • ${prod.category}`;
   if (iconEl) iconEl.textContent = prod.icon;
-  if (healthEl) healthEl.textContent = `${prod.biteLensScore || 70}/100`;
+  if (healthEl) healthEl.textContent = score === null ? 'Not enough data' : `${score}/100`;
   if (novaEl) novaEl.textContent = `NOVA Group ${prod.novaGroup}`;
-  if (goalEl) goalEl.textContent = `${Math.min(100, (prod.biteLensScore || 70) + 5)}/100`;
   if (procEl) procEl.textContent = prod.novaGroup <= 2 ? "Minimally Processed" : (prod.novaGroup === 3 ? "Processed" : "Ultra-Processed (UPF)");
-  if (additivesEl) additivesEl.textContent = `${prod.detectedAdditives?.length || 0} Additives (${prod.detectedAdditives?.join(', ') || 'None'})`;
-  if (fatEl) fatEl.textContent = `${prod.macrosPer100g?.fat || 0}g per 100g`;
+  if (additivesEl) {
+    const labels = (prod.detectedAdditives ?? []).map(code =>
+      resolveAdditive(code).name === 'not recognised' ? `${code} (not recognised)` : code);
+    additivesEl.textContent = labels.join(', ') || 'No catalog matches';
+  }
+  if (fatEl) fatEl.textContent = prod.macrosPer100g?.fat == null ? '—' : `${prod.macrosPer100g.fat}g per 100g`;
   if (sugarEl) sugarEl.textContent = `${prod.macrosPer100g?.addedSugar ?? '—'}g Added Sugar`;
   if (verdictEl) verdictEl.innerHTML = verdictHTML;
 }

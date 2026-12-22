@@ -104,25 +104,25 @@
             <div class="card hud-card" style="padding: 1.25rem;">
               <h4 style="color: #166534; font-size: 1.05rem;">NOVA Group 1: Unprocessed or Minimally Processed</h4>
               <p style="font-size: 0.88rem; margin-top: 0.4rem; color: var(--color-text-main);">
-                Fresh fruits, vegetables, whole pulses, raw grains, nuts, seeds, fresh milk, plain curd, and chilled meats. Physical processes like cleaning, grinding, pasteurizing, or freezing without added substances. (Base Score: 100/100)
+                Fresh fruits, vegetables, whole pulses, raw grains, nuts, seeds, fresh milk, plain curd, and chilled meats. Physical processes like cleaning, grinding, pasteurizing, or freezing without added substances.
               </p>
             </div>
             <div class="card hud-card" style="padding: 1.25rem;">
               <h4 style="color: #0284C7; font-size: 1.05rem;">NOVA Group 2: Processed Culinary Ingredients</h4>
               <p style="font-size: 0.88rem; margin-top: 0.4rem; color: var(--color-text-main);">
-                Substances obtained directly from Group 1 foods by pressing, refining, or mining: cold-pressed oils, butter, honey, jaggery, salt, and table sugar. Used in domestic kitchens to prepare home meals. (Base Score: 90/100)
+                Substances obtained directly from Group 1 foods by pressing, refining, or mining: cold-pressed oils, butter, honey, jaggery, salt, and table sugar. Used in domestic kitchens to prepare home meals.
               </p>
             </div>
             <div class="card hud-card" style="padding: 1.25rem;">
               <h4 style="color: #D97706; font-size: 1.05rem;">NOVA Group 3: Processed Foods</h4>
               <p style="font-size: 0.88rem; margin-top: 0.4rem; color: var(--color-text-main);">
-                Simple products made by adding Group 2 ingredients (salt, oil, sugar) to Group 1 foods to enhance preservation or palatability: canned vegetables, freshly baked bread, cheeses, and salted nuts. (Base Score: 75/100)
+                Simple products made by adding Group 2 ingredients (salt, oil, sugar) to Group 1 foods to enhance preservation or palatability: canned vegetables, freshly baked bread, cheeses, and salted nuts.
               </p>
             </div>
             <div class="card hud-card" style="padding: 1.25rem;">
               <h4 style="color: #E11D48; font-size: 1.05rem;">NOVA Group 4: Ultra-Processed Foods (UPFs)</h4>
               <p style="font-size: 0.88rem; margin-top: 0.4rem; color: var(--color-text-main);">
-                Industrial formulations typically containing 5+ ingredients not found in home kitchens: inverted sugar syrups, hydrolyzed proteins, hydrogenated oils, emulsifiers (INS 322, 471), synthetic flavor enhancers (INS 621, 627, 631), and artificial colorings. (Base Score: 60/100, heavily penalized)
+                Industrial formulations typically containing 5+ ingredients not found in home kitchens: inverted sugar syrups, hydrolyzed proteins, hydrogenated oils, emulsifiers (INS 322, 471), synthetic flavor enhancers (INS 621, 627, 631), and artificial colorings.
               </p>
             </div>
           </div>
@@ -150,29 +150,10 @@
           </div>
         </article>
 
-        <!-- SECTION 4: Dual-Score Decoupling -->
-        <article style="margin-bottom: 3.5rem;">
-          <h2 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.6rem;">
-            <i data-lucide="scale" style="color: var(--color-primary);"></i> 4. Decoupled Dual-Scoring Philosophy
-          </h2>
-          <p>
-            Most legacy fitness applications confound chemical processing with macronutrient calories into an opaque, single composite score. BiteLens explicitly separates these into two independent dimensions:
-          </p>
-          <div class="grid-2" style="margin: 1.25rem 0;">
-            <div class="card hud-card" style="padding: 1.25rem;">
-              <h4 style="color: var(--color-primary); margin-bottom: 0.5rem;">Health Processing Score (0–100)</h4>
-              <p style="font-size: 0.88rem; color: var(--color-text-main); margin: 0;">
-                An objective, population-wide evaluation of industrial modification. It starts at a base of 100, deducts for NOVA processing tier (-10 for NOVA 2, -25 for NOVA 3, -40 for NOVA 4), and applies itemized penalty deductions for documented additive risk tiers (high -6 to -8 pts, medium -3 to -4 pts), high sodium (-4 to -12 pts), and saturated fat (-3 to -6 pts).
-              </p>
-            </div>
-            <div class="card hud-card" style="padding: 1.25rem;">
-              <h4 style="color: #0284C7; margin-bottom: 0.5rem;">Personal Goal Fit Score (0–100)</h4>
-              <p style="font-size: 0.88rem; color: var(--color-text-main); margin: 0;">
-                A personalized alignment metric based on your on-device health profile (e.g. caloric deficit for fat loss, high protein density for muscle maintenance, or diabetic carbohydrate containment). A product can have a low Health Score (due to ultra-processing) while having a high Goal Fit Score for protein, allowing users to make transparent trade-offs.
-              </p>
-            </div>
-          </div>
-        </article>
+          <article>
+            <h2>4. BiteLens score</h2>
+            <p>One experimental score uses NOVA, additive weights, sodium, sugar and fat. Missing scoring inputs produce “Not enough data”. Personal goals do not affect it.</p>
+          </article>
 
         <!-- SECTION 5: Additive Science & Carrageenan Controversy -->
         <article style="margin-bottom: 3.5rem;">
@@ -244,24 +225,12 @@
           <details class="faq-accordion">
             <summary>How is the BiteLens Health Processing Score computed mathematically?</summary>
             <div class="faq-content">
-              Every food item starts at a baseline of <strong>100 points</strong>. Deductions are subtracted based on documented criteria:
-              <ul style="margin: 0.5rem 0 0.5rem 1.25rem;">
-                <li><strong>NOVA Processing Tier:</strong> Group 1 (0 pts), Group 2 (-10 pts), Group 3 (-25 pts), Group 4 (-40 pts).</li>
-                <li><strong>Additive Risk Tiers:</strong> Each high-risk additive (e.g., INS 150d caramel with 4-MEI residue, synthetic dyes) deducts 6 to 8 pts; moderate additives deduct 3 to 4 pts.</li>
-                <li><strong>Excess Sodium:</strong> Deducts up to 12 points for items exceeding 600mg sodium per 100g.</li>
-                <li><strong>Saturated / Industrial Fats:</strong> Deducts up to 6 points for high saturated palm oil or hydrogenated fats.</li>
-              </ul>
-              The resulting score is clamped between 0 and 100.
+              Start at 100. NOVA groups 1–4 deduct 0, 5, 20 or 40 points.
+              Additive deductions total at most 35. Sodium and sugar each deduct up to 12, and fat up to 6.
+              Scores range from 5 to 100.
             </div>
           </details>
 
-          <!-- FAQ 3 -->
-          <details class="faq-accordion">
-            <summary>Why can a high-protein fitness bar receive a low BiteLens Health Score?</summary>
-            <div class="faq-content">
-              This reflects BiteLens’s <strong>Decoupled Dual Scoring Principle</strong>. A packaged protein bar might supply 20g of protein (high Goal Fit Score), but if its matrix is composed of ultra-processed soy protein isolates, artificial sweeteners (INS 955 sucralose), humectants (INS 422), and chemical emulsifiers (INS 471), it belongs in NOVA Group 4. BiteLens presents both scores side-by-side so you can evaluate the trade-off between macronutrients and chemical processing.
-            </div>
-          </details>
 
           <!-- FAQ 4 -->
           <details class="faq-accordion">

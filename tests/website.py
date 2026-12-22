@@ -95,6 +95,9 @@ with sync_playwright() as p:
     }''')
     t.set_input_files('#label-file-input',dict(name='label.png',mimeType='image/png',buffer=base64.b64decode(label)))
     t.wait_for_selector('.ocr-bounding-box',timeout=25000)
+    assert t.inner_text('#dossier-tier-badge') == 'Not enough data'
+    assert not t.is_visible('#dossier-score-val')
+    assert 'INS 330' in t.inner_text('#dossier-additives-section')
     click('.ocr-bounding-box')
     assert t.is_visible('#ocr-popover-tooltip')
     click('#mode-lab-btn')
@@ -138,6 +141,8 @@ with sync_playwright() as p:
     assert '330' in t.inner_text('body')
     go('learn')
     click('[data-step="2"]')
+    click('[data-step="3"]')
+    assert 'unverified sample nutrition' in t.inner_text('#step-viewport')
     go('')
     with t.expect_download():
         click('#generate-whatsapp-card-btn')
