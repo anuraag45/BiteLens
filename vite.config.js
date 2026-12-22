@@ -108,14 +108,14 @@ function buildTimeIncludesPlugin() {
               <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.85rem;">
                 <li><a href="about.html" style="color: var(--color-text-muted); text-decoration: none;">Mission & Authors</a></li>
                 <li><a href="about.html#contact" style="color: var(--color-text-muted); text-decoration: none;">Contact Us</a></li>
-                <li><span style="color: var(--color-text-muted); font-size: 0.82rem;">100% On-Device • Zero Sign-Up</span></li>
+                <li><span style="color: var(--color-text-muted); font-size: 0.82rem;">Scanner needs no sign-up • Diary uses an account</span></li>
               </ul>
             </div>
           </div>
 
           <div style="border-top: 1px solid var(--color-border); padding-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: var(--color-text-muted);">
             <div>© 2026 BiteLens. Independent Food Literacy Project.</div>
-            <div>Built with Vite, Vanilla JS, and Go.</div>
+            <div>Built with Vite and vanilla JS.</div>
           </div>
         </div>
       </footer>`;
