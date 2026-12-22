@@ -99,3 +99,18 @@ test('prefixed lists keep all codes and exclude attached units', () => {
   assert.deepEqual(extract('INS 621, 627, 631').map(a => a.code), ['INS 621','INS 627','INS 631']);
   assert.deepEqual(extract('Acidity Regulator (120g), vitamin E 120 mg'), []);
 });
+
+for (const [text, expected] of [
+  ['Emulsifier [322]', ['INS 322']],
+  ['Raising agent [500(ii)]', ['INS 500(ii)']],
+  ['Raising agents [500(ii), 503(ii)]', ['INS 500(ii)', 'INS 503(ii)']],
+  ['Raising Agents [500(ii) & 503(ii)]', ['INS 500(ii)', 'INS 503(ii)']],
+  ['Emulsifiers [(322), (471)]', ['INS 322', 'INS 471']],
+  ['Flavour Enhancers (627 and 631)', ['INS 627', 'INS 631']],
+  ['Best before 120 days', []],
+  ['sodium 621 mg per 100 g', []],
+  ['Serving size (100) g, pack of (120)', []],
+  ['Contains wheat. Net wt 150 g', []],
+]) {
+  test(text, () => assert.deepEqual(extract(text).map(a => a.code), expected));
+}

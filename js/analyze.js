@@ -142,7 +142,7 @@ export function extractAdditivesFromText(rawText) {
   const seenCodes = new Set();
   // Bare numbers need a labelled additive list. A mixed list can start
   // with "Contains" when another entry explicitly identifies the list.
-  const list = /\b(additives?|acidity regulators?|colou?rs?|preservatives?|flavou?r enhancers?|emulsifiers?|stabili[sz]ers?|antioxidants?|sweeteners?|raising agents?|thickeners?|contains|INS|E\b)\s*:?\s*\(?\s*((?:(?:INS|E)[-:\s]*)?\d{3,4}[a-z]?(?:\([ivx]+\))?(?:\s*[,;]\s*(?:(?:INS|E)[-:\s]*)?\d{3,4}[a-z]?(?:\([ivx]+\))?)*)/gi;
+  const list = /\b(additives?|acidity regulators?|colou?rs?|preservatives?|flavou?r enhancers?|emulsifiers?|stabili[sz]ers?|antioxidants?|sweeteners?|raising agents?|thickeners?|contains|INS|E\b)\s*:?\s*[\[(]*\s*((?:(?:INS|E)[-:\s]*)?\d{3,4}[a-z]?(?:\([ivx]+\))?(?:[\])]?\s*(?:[,;&]|\band\b)\s*[\[(]?\s*(?:(?:INS|E)[-:\s]*)?\d{3,4}[a-z]?(?:\([ivx]+\))?)*)/gi;
   const ranges = [];
   for (const match of text.matchAll(list)) {
     if (/^contains$/i.test(match[1]) && !/\b(?:INS|E)[-:\s]*\d/i.test(match[2])) continue;
