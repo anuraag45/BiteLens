@@ -407,10 +407,10 @@ def generate_report_docx(template_path, output_path):
 
     # 2. Update Submitted by & add 4th student (body[8, 9, 10, + new element at 11])
     students = [
-        "Pinak Pipaliya (Enrollment: IU22CE001)",
-        "Anuraag Sharma (Enrollment: IU22CE002)",
-        "Harshil Mehta (Enrollment: IU22CE003)",
-        "Vedant Kundaliya (Enrollment: IU22CE004)"
+        "Pinak Pipaliya",
+        "Anuraag Sharma",
+        "Harshil Mehta",
+        "Vedant Kundaliya"
     ]
     # Update first 3
     for idx in range(3):
