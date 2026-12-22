@@ -284,7 +284,9 @@ test('account export enforces auth, omits secrets, and sets download headers', a
   assert.equal((await request('tracker/goals', a, { calories: 2000, protein: 100 }, 'PUT')).code, 200);
 
   assert.equal((await request('account/export', null, {}, 'GET')).code, 401);
-  assert.equal((await request('account/export', { ...a, user: b.user }, {}, 'GET')).code, 409);
+  const wrongOwner = await request('account/export', { ...a, user: b.user }, {}, 'GET');
+  assert.equal(wrongOwner.code, 409);
+  assert.deepEqual(wrongOwner.data, { error: 'owner_mismatch' });
   assert.equal((await request('account/export', a, {}, 'POST')).code, 405);
 
   // Expire session and verify 401
@@ -326,7 +328,9 @@ test('account deletion validates password, rate limits, invalidates all sessions
   assert.equal((await request('account/delete', { ...a1, user: b.user }, { password: pw })).code, 409);
   assert.equal((await request('account/delete', a1, {})).code, 400);
   assert.equal((await request('account/delete', a1, { password: 'short' })).code, 400);
-  assert.equal((await request('account/delete', a1, { password: 'wrong password phrase' })).code, 403);
+  const wrongPw = await request('account/delete', a1, { password: 'wrong password phrase' });
+  assert.equal(wrongPw.code, 403);
+  assert.deepEqual(wrongPw.data, { error: 'invalid_password' });
   assert.equal(db.size, 2);
 
   // Rate limit on delete (use distinct IP)
@@ -511,6 +515,7 @@ test('account deletion handles concurrency, conflicts, and storage errors determ
     });
     const res = await request('account/delete', s, { password: pw }, 'POST', { 'x-real-ip': '10.1.0.14' });
     assert.equal(res.code, 409);
+    assert.deepEqual(res.data, { error: 'concurrent_update' });
     assert.equal(db.size, 1);
   }
 
@@ -583,14 +588,52 @@ test('session proxy enforces origin, forwards export headers, and clears cookie 
   assert.equal(exp.headers['cache-control'], 'private, no-store');
   assert.equal(exp.headers['content-disposition'], 'attachment; filename="bitelens-diary-export.json"');
 
-  // Wrong password (403) preserves cookie
-  t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
+  // Wrong password (403) forwards allowlisted error code and preserves cookie
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: 'invalid_password', detail: 'should_be_stripped' }, { status: 403 }),
+  );
   const badPw = await callProxy('account/delete', 'POST', {
     origin: 'https://bitelens.example',
     'content-type': 'application/json',
   }, { password: 'wrong password phrase' });
   assert.equal(badPw.code, 403);
+  assert.deepEqual(badPw.data, { error: 'invalid_password' });
   assert.equal(badPw.headers['set-cookie'], undefined);
+
+  // Unknown 403 error code is NOT forwarded
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: 'secret_internal_reason' }, { status: 403 }),
+  );
+  const unknown403 = await callProxy('account/delete', 'POST', {
+    origin: 'https://bitelens.example',
+    'content-type': 'application/json',
+  }, { password: 'wrong password phrase' });
+  assert.equal(unknown403.code, 403);
+  assert.equal(unknown403.data, undefined);
+
+  // Allowlisted 409 codes (owner_mismatch and concurrent_update) are forwarded
+  for (const code of ['owner_mismatch', 'concurrent_update']) {
+    t.mock.method(globalThis, 'fetch', async () =>
+      Response.json({ error: code, extra: 'ignored' }, { status: 409 }),
+    );
+    const conflict = await callProxy('account/delete', 'POST', {
+      origin: 'https://bitelens.example',
+      'content-type': 'application/json',
+    }, { password: 'a long test phrase' });
+    assert.equal(conflict.code, 409);
+    assert.deepEqual(conflict.data, { error: code });
+  }
+
+  // Non-allowlisted 409 error code is stripped
+  t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ error: 'unexpected_conflict' }, { status: 409 }),
+  );
+  const unknown409 = await callProxy('account/delete', 'POST', {
+    origin: 'https://bitelens.example',
+    'content-type': 'application/json',
+  }, { password: 'a long test phrase' });
+  assert.equal(unknown409.code, 409);
+  assert.equal(unknown409.data, undefined);
 
   // Successful delete (204) clears cookie
   t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 204 }));

@@ -34,12 +34,24 @@ async function api(path, method = 'GET', data) {
     body: JSON.stringify(data),
     cache: 'no-store',
   });
-  if (r.status === 401 || (r.status === 409 && owner)) {
+  let errorCode;
+  if (r.status === 403 || r.status === 409) {
+    try {
+      errorCode = (await r.json())?.error;
+    } catch {}
+  }
+  if (r.status === 401 || (r.status === 409 && owner && errorCode === 'owner_mismatch')) {
     if (owner) location.reload();
     throw Error('Check your email and password.');
   }
-  if (r.status === 403 && path === 'account/delete')
+  if (r.status === 409 && path === 'account/delete' && errorCode === 'concurrent_update')
+    throw Error('Your account was updated in another request. Please try again.');
+  if (r.status === 409 && errorCode === 'concurrent_update')
+    throw Error('That change conflicted with another update. Please try again.');
+  if (r.status === 403 && path === 'account/delete' && errorCode === 'invalid_password')
     throw Error('Incorrect password. Your account was not deleted.');
+  if (r.status === 403)
+    throw Error('Request was rejected. Please try again.');
   if (r.status === 400 && path === 'account/delete')
     throw Error('Enter your current password (at least 12 characters).');
   if (r.status === 400 && path === 'auth/register')

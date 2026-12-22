@@ -105,7 +105,7 @@ export function createHandler(storage = { get, put, del }, analyze = recognize) 
         } else {
           if (!a || !a.sessions.some((x) => x.key === hash(secret) && x.until > Date.now())) return send(401);
           if (path === 'auth/me') return send(200, { user: a.user });
-          if (req.headers['x-diary-owner'] !== a.user.id) return send(409);
+          if (req.headers['x-diary-owner'] !== a.user.id) return send(409, { error: 'owner_mismatch' });
           if (accountExport) {
             res.setHeader('Content-Disposition', 'attachment; filename="bitelens-diary-export.json"');
             return send(200, {
@@ -260,7 +260,7 @@ export function createHandler(storage = { get, put, del }, analyze = recognize) 
         }
         return status === 204 ? res.status(204).end() : send(status, answer);
       }
-      return send(409);
+      return send(409, { error: 'concurrent_update' });
     } catch (e) {
       console.error('Storage operation failed', e.name);
       return send(502);
