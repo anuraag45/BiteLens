@@ -138,10 +138,10 @@ def main():
     p_t1.font.color.rgb = C_EMERALD
     
     students = [
-        ("Pinak Pipaliya", "IU2441051292", "Optical Scanning UI & Frontend Architecture"),
-        ("Anuraag Sharma", "IU2441051286", "Go Gin REST Backend, Security & Cryptographic Telemetry"),
-        ("Harshil Mehta", "IU2441051298", "PostgreSQL GORM Models & Indian Food Taxonomy"),
-        ("Vedant Kundaliya", "IU2441051305", "Android SDK Packaging, APK Build Pipeline & Testing")
+        ("Pinak Pipaliya", "[REDACTED]", "Optical Scanning UI & Frontend Architecture"),
+        ("Anuraag Sharma", "[REDACTED]", "Go Gin REST Backend, Security & Cryptographic Telemetry"),
+        ("Harshil Mehta", "[REDACTED]", "PostgreSQL GORM Models & Indian Food Taxonomy"),
+        ("Vedant Kundaliya", "[REDACTED]", "Android SDK Packaging, APK Build Pipeline & Testing")
     ]
     for name, roll, role in students:
         p_s = tf1.add_paragraph()
@@ -740,7 +740,7 @@ def main():
     rtbl.columns[3].width = Inches(1.8)
     rtbl.columns[4].width = Inches(1.8)
 
-    r_headers = ["Project Workstream / Component", "Pinak Pipaliya\n(IU2441051292)", "Anuraag Sharma\n(IU2441051286)", "Harshil Mehta\n(IU2441051298)", "Vedant Kundaliya\n(IU2441051305)"]
+    r_headers = ["Project Workstream / Component", "Pinak Pipaliya", "Anuraag Sharma", "Harshil Mehta", "Vedant Kundaliya"]
     for j, h in enumerate(r_headers):
         cell = rtbl.cell(0, j)
         cell.fill.solid()
