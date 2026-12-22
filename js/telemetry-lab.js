@@ -31,7 +31,7 @@ import {
   Search
 } from 'lucide';
 
-// 5-Product Telemetry Dataset as defined in Explorer 3 analysis
+import { calculateBiteLensScore, extractAdditivesFromText } from './analyze.js';
 export const TELEMETRY_DATASET = {
   noodles: {
     id: "noodles",
@@ -106,20 +106,7 @@ export const TELEMETRY_DATASET = {
     novaAnalysis: {
       group: 4,
       groupLabel: "NOVA Group 4 — Ultra-Processed Food (UPF)",
-      healthScore: 38,
-      deductions: [
-        { reason: "Deep fried in refined Palm Oil (high saturated fat)", points: -20 },
-        { reason: "Contains industrial flavor enhancers (INS 621 MSG, INS 635)", points: -20 },
-        { reason: "High Sodium Density (890mg per serving / 44% RDA)", points: -15 },
-        { reason: "Synthetic food dye (INS 150d Caramel Class IV)", points: -7 }
-      ]
-    },
-    baseGoalFitScores: {
-      muscle: 42,
-      weight: 25,
-      clean: 15
-    },
-    tradeOffInsight: "High convenience and low cost, but heavy processing, palm oil, and high sodium make it a poor fit for daily health targets."
+    }
   },
 
   proteinbar: {
@@ -179,19 +166,7 @@ export const TELEMETRY_DATASET = {
     novaAnalysis: {
       group: 4,
       groupLabel: "NOVA Group 4 — Ultra-Processed Food (UPF)",
-      healthScore: 68,
-      deductions: [
-        { reason: "Contains artificial non-nutritive sweetener (INS 955 Sucralose)", points: -15 },
-        { reason: "Industrial fat emulsifier for texture stability (INS 471)", points: -10 },
-        { reason: "Isolated protein extracts rather than intact whole food", points: -7 }
-      ]
-    },
-    baseGoalFitScores: {
-      muscle: 94,
-      weight: 86,
-      clean: 52
-    },
-    tradeOffInsight: "Classic Macro vs. Processing Conflict: Outstanding for muscle building (20g protein), but deducted on pure health score due to synthetic emulsifiers and artificial sweeteners."
+    }
   },
 
   makhana: {
@@ -222,17 +197,7 @@ export const TELEMETRY_DATASET = {
     novaAnalysis: {
       group: 2,
       groupLabel: "NOVA Group 2 — Processed Culinary Ingredients + Whole Food",
-      healthScore: 94,
-      deductions: [
-        { reason: "Minor points for added culinary salt and cold-pressed oil seasoning", points: -6 }
-      ]
-    },
-    baseGoalFitScores: {
-      muscle: 70,
-      weight: 88,
-      clean: 98
-    },
-    tradeOffInsight: "Clean label winner: Uses traditional roasted foxnuts and natural spices without a single industrial chemical or artificial preservative."
+    }
   },
 
   mangodrink: {
@@ -298,19 +263,7 @@ export const TELEMETRY_DATASET = {
     novaAnalysis: {
       group: 4,
       groupLabel: "NOVA Group 4 — Ultra-Processed Drink",
-      healthScore: 44,
-      deductions: [
-        { reason: "High added sugar content (28g per 250ml / 112% daily free sugar target)", points: -25 },
-        { reason: "Synthetic azo food dye (INS 110 Sunset Yellow)", points: -18 },
-        { reason: "Chemical preservative (INS 211 Sodium Benzoate)", points: -13 }
-      ]
-    },
-    baseGoalFitScores: {
-      muscle: 30,
-      weight: 18,
-      clean: 35
-    },
-    tradeOffInsight: "Markets natural fruit imagery, but nutritional telemetry reveals 81% of calories come from added refined sugar syrup and petroleum-based dye."
+    }
   },
 
   biscuits: {
@@ -369,18 +322,7 @@ export const TELEMETRY_DATASET = {
     novaAnalysis: {
       group: 3,
       groupLabel: "NOVA Group 3 — Processed Food",
-      healthScore: 78,
-      deductions: [
-        { reason: "Contains unrefined jaggery sweetener and sunflower oil", points: -12 },
-        { reason: "Commercial high-heat baking process", points: -10 }
-      ]
-    },
-    baseGoalFitScores: {
-      muscle: 75,
-      weight: 82,
-      clean: 85
-    },
-    tradeOffInsight: "Balanced healthy option: Combines high fiber whole grains with low-risk natural plant additives."
+    }
   }
 };
 
@@ -388,10 +330,7 @@ export const TELEMETRY_DATASET = {
 class TelemetryLabState {
   constructor() {
     this.selectedProductId = 'noodles';
-    this.activeStepIndex = 0; // 0: Scan, 1: Translate, 2: NOVA, 3: Goal Fit
-    this.userGoal = 'muscle'; // 'muscle', 'weight', 'clean'
-    this.proteinPriority = 3; // 1..5
-    this.upfTolerance = 3; // 1..5
+    this.activeStepIndex = 0;
     this.comparisonViewMode = 'split'; // 'split', 'after', 'before'
     this.isScanning = false;
   }
@@ -507,15 +446,14 @@ function renderLabLayout(container) {
         <div class="step-btn-badge">${state.activeStepIndex > 2 ? '✓' : '3'}</div>
         <div>
           <div>3. NOVA Engine</div>
-          <div style="font-size: 0.72rem; font-weight: 500; opacity: 0.8;">Processing Score</div>
+          <div style="font-size: 0.72rem; font-weight: 500; opacity: 0.8;">Processing group</div>
         </div>
       </button>
 
       <button class="telemetry-step-btn ${state.activeStepIndex === 3 ? 'active' : ''}" data-step="3">
         <div class="step-btn-badge">4</div>
         <div>
-          <div>4. Goal Fit</div>
-          <div style="font-size: 0.72rem; font-weight: 500; opacity: 0.8;">Trade-off Simulator</div>
+          <div>4. Score</div>
         </div>
       </button>
     </div>
@@ -556,7 +494,7 @@ function renderStepView(stepIndex, product) {
     case 2:
       return renderStep3NOVAEngine(product);
     case 3:
-      return renderStep4GoalFitSimulator(product);
+      return renderScore(product);
     default:
       return renderStep1OpticalScan(product);
   }
@@ -676,11 +614,7 @@ function renderStep2INSTranslator(product) {
 
       ${!hasAdditives ? `
         <div class="card" style="text-align: center; padding: 3rem 1.5rem; border-left: 4px solid var(--color-primary);">
-          <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">🌿</div>
-          <h3 style="color: var(--color-primary); margin-bottom: 0.5rem;">Clean Label Confirmed — Zero Synthetic INS Additives</h3>
-          <p style="max-width: 600px; margin: 0 auto; color: var(--color-text-muted);">
-            This product (${product.name}) uses 100% whole natural ingredients with traditional seasonings (rock salt, spices, cold-pressed oil). No industrial chemical emulsifiers, artificial colors, or flavor enhancers were detected!
-          </p>
+          <p>No additive matches in this sample. Check the package for the full ingredient list.</p>
         </div>
       ` : `
         <div class="comparison-card-grid">
@@ -808,251 +742,28 @@ function renderStep3NOVAEngine(product) {
 
       </div>
 
-      <!-- Mathematical Score Calculation Breakdown Card -->
-      <div class="card" style="border-left: 5px solid ${nova.group === 4 ? 'var(--color-accent)' : (nova.group === 3 ? '#EA580C' : 'var(--color-primary)')};">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
-          <div>
-            <div style="font-family: var(--font-family-display); font-weight: 800; font-size: 1.1rem; color: var(--color-text-main);">
-              Mathematical Health Score Breakdown
-            </div>
-            <div style="font-size: 0.8rem; color: var(--color-text-muted);">
-              Classification: <strong>${nova.groupLabel}</strong>
-            </div>
-          </div>
-
-          <div style="text-align: right;">
-            <div style="font-size: 0.72rem; font-weight: 700; font-family: var(--font-family-display); color: var(--color-text-muted); text-transform: uppercase;">Calculated Score</div>
-            <div style="font-family: var(--font-family-display); font-size: 2.2rem; font-weight: 800; color: ${nova.healthScore >= 75 ? 'var(--color-primary)' : (nova.healthScore >= 50 ? 'var(--color-warning)' : 'var(--color-accent)')}; leading: 1;">
-              ${nova.healthScore} <span style="font-size: 1rem; color: var(--color-text-muted); font-weight: 600;">/ 100</span>
-            </div>
-          </div>
-        </div>
-
-        <div style="font-size: 0.85rem; font-weight: 700; font-family: var(--font-family-display); color: var(--color-text-main); margin-bottom: 0.5rem;">
-          Deduction Step Log (Starting Base Score = 100):
-        </div>
-
-        <div class="deduction-list">
-          <div class="deduction-item" style="background: #F0FDF4; border-color: rgba(59, 122, 87, 0.2);">
-            <span><strong>Base Health Purity Baseline</strong></span>
-            <span style="font-weight: 800; color: var(--color-primary); font-family: var(--font-family-display);">+100 pts</span>
-          </div>
-
-          ${nova.deductions.map(ded => `
-            <div class="deduction-item">
-              <div style="display: flex; align-items: center; gap: 0.5rem;">
-                <i data-lucide="shield-alert" style="color: var(--color-accent); width: 1rem; height: 1rem;"></i>
-                <span>${ded.reason}</span>
-              </div>
-              <span class="deduction-chip">${ded.points} pts</span>
-            </div>
-          `).join('')}
-        </div>
-
-        <div style="margin-top: 1rem; font-size: 0.8rem; color: var(--color-text-muted); background: #FAF8F5; padding: 0.75rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
-          <strong>Scientific Principle:</strong> Pure nutrient counts alone do not reflect body impact. Industrial cosmetic additives (flavor enhancers, synthetic colorants, non-nutritive sweeteners) trigger linear deductions to assess real processing level.
-        </div>
-      </div>
     </div>
   `;
 }
 
-/* ==========================================================================
-   STEP 4: Personal Goal Fit Alignment Simulator
-   ========================================================================== */
-function renderStep4GoalFitSimulator(product) {
-  // Calculate dynamic Goal Fit Score based on sliders and goal selection
-  const dynamicGoalFit = calculateDynamicGoalFit(product, state.userGoal, state.proteinPriority, state.upfTolerance);
-  const healthScore = product.novaAnalysis.healthScore;
-
-  return `
-    <div>
-      <div style="margin-bottom: 1.25rem;">
-        <h3 style="font-size: 1.25rem; margin-bottom: 0.25rem;">Personal Goal Fit Alignment Simulator</h3>
-        <p style="font-size: 0.85rem; color: var(--color-text-muted); margin: 0;">
-          Simulate how macronutrient alignment and processing tolerance intersect for your health goals.
-        </p>
-      </div>
-
-      <!-- Goal Selector Pills -->
-      <div style="margin-bottom: 1rem;">
-        <div style="font-size: 0.75rem; font-weight: 700; font-family: var(--font-family-display); color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 0.4rem;">
-          Select Your Active Personal Health Goal:
-        </div>
-        <div class="goal-selector-group">
-          <button class="goal-btn ${state.userGoal === 'muscle' ? 'active' : ''}" id="goal-muscle-btn">
-            💪 Muscle Building
-          </button>
-          <button class="goal-btn ${state.userGoal === 'weight' ? 'active' : ''}" id="goal-weight-btn">
-            ⚖️ Calorie Deficit
-          </button>
-          <button class="goal-btn ${state.userGoal === 'clean' ? 'active' : ''}" id="goal-clean-btn">
-            🌿 Clean Whole Food
-          </button>
-        </div>
-      </div>
-
-      <!-- Dual Score Telemetry Meters (Health vs Goal Fit) -->
-      <div class="dual-meters-grid">
-        
-        <!-- Health Score Meter -->
-        <div class="meter-box meter-box-health">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.75rem; font-weight: 800; font-family: var(--font-family-display); color: var(--color-primary); text-transform: uppercase;">
-              1. Health Score (Processing Purity)
-            </span>
-            <span style="font-family: var(--font-family-display); font-weight: 800; font-size: 1.2rem; color: var(--color-primary);">
-              ${healthScore}/100
-            </span>
-          </div>
-
-          <div class="score-progress-bar">
-            <div class="score-progress-fill" style="width: ${healthScore}%; background-color: ${healthScore >= 75 ? 'var(--color-primary)' : (healthScore >= 50 ? 'var(--color-warning)' : 'var(--color-accent)')};"></div>
-          </div>
-
-          <div style="font-size: 0.75rem; color: var(--color-text-muted);">
-            NOVA Rating: <strong>Group ${product.novaAnalysis.group}</strong> (${healthScore >= 70 ? 'Minimal Processing' : 'Ultra-Processed UPF'})
-          </div>
-        </div>
-
-        <!-- Goal Fit Score Meter -->
-        <div class="meter-box meter-box-goal">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 0.75rem; font-weight: 800; font-family: var(--font-family-display); color: var(--color-secondary); text-transform: uppercase;">
-              2. Goal Fit Score (${state.userGoal.toUpperCase()})
-            </span>
-            <span id="goal-fit-score-val" style="font-family: var(--font-family-display); font-weight: 800; font-size: 1.2rem; color: var(--color-secondary);">
-              ${dynamicGoalFit}/100
-            </span>
-          </div>
-
-          <div class="score-progress-bar">
-            <div id="goal-fit-progress-fill" class="score-progress-fill" style="width: ${dynamicGoalFit}%; background-color: var(--color-secondary);"></div>
-          </div>
-
-          <div style="font-size: 0.75rem; color: var(--color-text-muted);">
-            Macro Fit Verdict: <span id="goal-fit-verdict-val"><strong>${getGoalVerdictText(dynamicGoalFit)}</strong></span>
-          </div>
-        </div>
-
-      </div>
-
-      <!-- Interactive Trade-off Controls & Sliders -->
-      <div class="tradeoff-controls-card">
-        <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 1rem;">
-          <i data-lucide="sliders" style="color: var(--color-secondary);"></i>
-          <span style="font-family: var(--font-family-display); font-weight: 700; font-size: 0.95rem; color: var(--color-text-main);">
-            Interactive Trade-off Preference Sliders
-          </span>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem;" class="grid-2">
-          
-          <!-- Slider 1: Protein Priority -->
-          <div>
-            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700;">
-              <span>Protein Target Weight:</span>
-              <span id="protein-priority-val" style="color: var(--color-secondary); font-family: var(--font-family-display);">Level ${state.proteinPriority} / 5</span>
-            </div>
-            <input type="range" min="1" max="5" value="${state.proteinPriority}" class="slider-input" id="protein-priority-slider">
-            <div style="font-size: 0.72rem; color: var(--color-text-muted); margin-top: 0.2rem;">
-              Higher weight prioritizes total protein grams per serving.
-            </div>
-          </div>
-
-          <!-- Slider 2: UPF Tolerance -->
-          <div>
-            <div style="display: flex; justify-content: space-between; font-size: 0.82rem; font-weight: 700;">
-              <span>UPF Additive Strictness:</span>
-              <span id="upf-tolerance-val" style="color: var(--color-secondary); font-family: var(--font-family-display);">Level ${state.upfTolerance} / 5</span>
-            </div>
-            <input type="range" min="1" max="5" value="${state.upfTolerance}" class="slider-input" id="upf-tolerance-slider">
-            <div style="font-size: 0.72rem; color: var(--color-text-muted); margin-top: 0.2rem;">
-              Higher strictness penalizes synthetic emulsifiers and sweeteners heavily.
-            </div>
-          </div>
-
-        </div>
-      </div>
-
-      <!-- Dynamic Trade-off Insight Card -->
-      <div class="card" style="background: rgba(2, 132, 199, 0.05); border: 1.5px solid rgba(2, 132, 199, 0.25);">
-        <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
-          <i data-lucide="target" style="color: var(--color-secondary); width: 1.4rem; height: 1.4rem; flex-shrink: 0; margin-top: 0.15rem;"></i>
-          <div>
-            <div style="font-family: var(--font-family-display); font-weight: 800; font-size: 0.95rem; color: var(--color-text-main); margin-bottom: 0.25rem;">
-              Live Dual-Scoring Trade-Off Analysis:
-            </div>
-            <p id="tradeoff-insight-text" style="font-size: 0.88rem; color: var(--color-text-main); line-height: 1.5; margin: 0;">
-              ${getTradeOffText(product, state.userGoal, dynamicGoalFit, healthScore)}
-            </p>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-}
-
-// Pure math dynamic Goal Fit calculator
-export function calculateDynamicGoalFit(product, goal, proteinPriority, upfTolerance) {
-  const safeGoal = goal || 'muscle';
-  const pPriority = Number.isFinite(Number(proteinPriority)) ? Number(proteinPriority) : 3;
-  const upfStrictness = Number.isFinite(Number(upfTolerance)) ? Number(upfTolerance) : 3;
-
-  const baseScore = (product && product.baseGoalFitScores && product.baseGoalFitScores[safeGoal] !== undefined)
-    ? product.baseGoalFitScores[safeGoal]
-    : 50;
-  
-  const proteinG = Math.max(0, (product && product.macrosPerServing && product.macrosPerServing.proteinG) || 0);
-  const fiberG = Math.max(0, (product && product.macrosPerServing && product.macrosPerServing.fiberG) || 0);
-  const sugarG = Math.max(0, (product && product.macrosPerServing && product.macrosPerServing.sugarG) || 0);
-  const healthScore = Math.max(0, Math.min(100, (product && product.novaAnalysis && product.novaAnalysis.healthScore) ?? 50));
-  const processingDeficit = 100 - healthScore;
-
-  const pScale = pPriority / 3; // Positive scaling factor: 1/3 (0.33) to 5/3 (1.67)
-  let modifier = 0;
-  
-  if (safeGoal === 'muscle') {
-    const proteinBonus = (proteinG - 10) * pScale * 1.5;
-    const upfPenalty = (upfStrictness / 3) * processingDeficit * 0.15;
-    modifier = proteinBonus - upfPenalty;
-  } else if (safeGoal === 'weight') {
-    const proteinBonus = (proteinG - 10) * pScale * 0.5;
-    const fiberBonus = (fiberG - 3) * 2;
-    const sugarPenalty = (sugarG - 5) * 1.5;
-    const upfPenalty = (upfStrictness / 3) * processingDeficit * 0.2;
-    modifier = proteinBonus + fiberBonus - sugarPenalty - upfPenalty;
-  } else if (safeGoal === 'clean') {
-    const proteinBonus = (proteinG - 10) * pScale * 0.2;
-    const upfPenalty = (upfStrictness / 3) * processingDeficit * 0.25;
-    modifier = proteinBonus - upfPenalty;
-  }
-
-  const finalScore = Math.round(baseScore + modifier);
-  return Math.max(10, Math.min(100, finalScore));
-}
-
-function getGoalVerdictText(score) {
-  if (score >= 85) return "Excellent Goal Alignment";
-  if (score >= 70) return "Good Goal Fit";
-  if (score >= 50) return "Moderate Fit with Trade-offs";
-  return "Poor Goal Fit";
-}
-
-function getTradeOffText(product, goal, goalFitScore, healthScore) {
-  if (product.id === 'proteinbar') {
-    return `<strong>Protein vs Processing Trade-off:</strong> High Protein Bar delivers ${product.macrosPerServing.proteinG}g bioavailable protein (${goalFitScore}% Goal Fit for ${goal}), but receives a Health Score of ${healthScore}/100 due to synthetic emulsifiers (INS 471) and artificial sweeteners (INS 955). Excellent for hitting macro targets, but less ideal for strict clean-eating diets.`;
-  }
-  if (product.id === 'makhana') {
-    return `<strong>Clean Label Synergy:</strong> Roasted Makhana achieves a Health Score of ${healthScore}/100 and ${goalFitScore}% Goal Fit for ${goal}. Zero synthetic INS additives combined with whole foxnuts makes this snack ideal across all goals.`;
-  }
-  if (product.id === 'noodles') {
-    return `<strong>High Processing & Sodium Conflict:</strong> Instant Noodles provide quick calories but score low on Health (${healthScore}/100) and Goal Fit (${goalFitScore}% for ${goal}) due to MSG (INS 621), deep palm-oil frying, and 890mg sodium per serving.`;
-  }
-  if (product.id === 'mangodrink') {
-    return `<strong>Liquid Sugar Spike Alert:</strong> Mango Nectar delivers 28g added sugar with synthetic dye INS 110, resulting in a low Health Score (${healthScore}/100) and poor Goal Fit (${goalFitScore}% for ${goal}).`;
-  }
-  return `<strong>Balanced Whole Grain Profile:</strong> Multigrain Oat Crisp offers 5.5g dietary fiber with clean plant emulsifiers (INS 322, 440), providing a strong Health Score (${healthScore}/100) and solid Goal Fit (${goalFitScore}% for ${goal}).`;
+function renderScore(product) {
+  const serving = product.macrosPerServing;
+  const size = Number.parseFloat(serving.servingSize);
+  const per100 = value => Number.isFinite(value) && size > 0 ? value * 100 / size : undefined;
+  const result = calculateBiteLensScore({
+    novaGroup: product.novaAnalysis.group,
+    additives: extractAdditivesFromText(product.rawOCR),
+    macros: {
+      sodium: per100(serving.sodiumMg),
+      fat: per100(serving.fatG),
+      sugar: per100(serving.sugarG)
+    }
+  });
+  return `<div class="card">
+    <h3>BiteLens score · ${result.score === null ? result.tier : result.score + '/100'}</h3>
+    <p>Scripted example with unverified sample nutrition.</p>
+    <ul>${result.breakdown.map(row => `<li>${row.factor} · ${row.penalty} pts</li>`).join('')}</ul>
+  </div>`;
 }
 
 // Bind Global UI Click & Input Handlers
@@ -1139,72 +850,6 @@ function bindStepEvents(container) {
     });
   }
 
-  // Step 4: Goal Selector Buttons
-  const goalMuscleBtn = container.querySelector('#goal-muscle-btn');
-  const goalWeightBtn = container.querySelector('#goal-weight-btn');
-  const goalCleanBtn = container.querySelector('#goal-clean-btn');
-
-  if (goalMuscleBtn) {
-    goalMuscleBtn.addEventListener('click', () => {
-      state.userGoal = 'muscle';
-      renderLabLayout(container);
-    });
-  }
-  if (goalWeightBtn) {
-    goalWeightBtn.addEventListener('click', () => {
-      state.userGoal = 'weight';
-      renderLabLayout(container);
-    });
-  }
-  if (goalCleanBtn) {
-    goalCleanBtn.addEventListener('click', () => {
-      state.userGoal = 'clean';
-      renderLabLayout(container);
-    });
-  }
-
-  // Step 4: Sliders
-  const proteinSlider = container.querySelector('#protein-priority-slider');
-  const upfSlider = container.querySelector('#upf-tolerance-slider');
-
-  if (proteinSlider) {
-    proteinSlider.addEventListener('input', (e) => {
-      state.proteinPriority = parseInt(e.target.value, 10);
-      updateStep4DynamicUI(container);
-    });
-  }
-
-  if (upfSlider) {
-    upfSlider.addEventListener('input', (e) => {
-      state.upfTolerance = parseInt(e.target.value, 10);
-      updateStep4DynamicUI(container);
-    });
-  }
-}
-
-// In-place dynamic UI updater for Step 4 slider inputs (prevents full innerHTML re-render)
-function updateStep4DynamicUI(container) {
-  const product = state.getProduct();
-  const dynamicGoalFit = calculateDynamicGoalFit(product, state.userGoal, state.proteinPriority, state.upfTolerance);
-  const healthScore = product.novaAnalysis ? product.novaAnalysis.healthScore : 50;
-
-  const proteinValEl = container.querySelector('#protein-priority-val');
-  if (proteinValEl) proteinValEl.textContent = `Level ${state.proteinPriority} / 5`;
-
-  const upfValEl = container.querySelector('#upf-tolerance-val');
-  if (upfValEl) upfValEl.textContent = `Level ${state.upfTolerance} / 5`;
-
-  const goalFitScoreEl = container.querySelector('#goal-fit-score-val');
-  if (goalFitScoreEl) goalFitScoreEl.textContent = `${dynamicGoalFit}/100`;
-
-  const goalFitFillEl = container.querySelector('#goal-fit-progress-fill');
-  if (goalFitFillEl) goalFitFillEl.style.width = `${dynamicGoalFit}%`;
-
-  const verdictEl = container.querySelector('#goal-fit-verdict-val');
-  if (verdictEl) verdictEl.innerHTML = `<strong>${getGoalVerdictText(dynamicGoalFit)}</strong>`;
-
-  const tradeoffTextEl = container.querySelector('#tradeoff-insight-text');
-  if (tradeoffTextEl) tradeoffTextEl.innerHTML = getTradeOffText(product, state.userGoal, dynamicGoalFit, healthScore);
 }
 
 // Auto-initialize on DOM ready (safely guarded for SSR / Node environments)

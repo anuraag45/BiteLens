@@ -9,7 +9,7 @@
     "prebuild": "node scripts/ocr-assets.mjs",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/verify_math.js && node tests/test_data_structures.js && node tests/lookup.mjs"
+    "test": "node tests/verify_math.js && node tests/test_data_structures.js && node tests/lookup.mjs && node --test tests/scoring.mjs"
   },
   "devDependencies": {
     "vite": "^5.4.21"

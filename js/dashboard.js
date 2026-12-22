@@ -221,7 +221,7 @@ function renderHistoryTable(items) {
     return `
       <tr style="border-bottom: 1px solid var(--color-border); transition: background 0.15s ease;" onmouseover="this.style.background='#FAF8F5'" onmouseout="this.style.background='transparent'">
         <td style="padding: 0.85rem 0.5rem; font-weight: 700; color: var(--color-text-main);">
-          ${escapeCell(item.name)}
+          ${escapeCell(item.name)}${item.sample ? ' · unverified sample' : ''}
         </td>
         <td style="padding: 0.85rem 0.5rem; color: var(--color-text-muted); font-size: 0.82rem;">
           ${escapeCell(item.cat)}
@@ -233,9 +233,6 @@ function renderHistoryTable(items) {
         </td>
         <td style="padding: 0.85rem 0.5rem; font-weight: 800; font-family: var(--font-family-display); color: ${scoreColor};">
           ${item.healthScore}/100
-        </td>
-        <td style="padding: 0.85rem 0.5rem; font-weight: 800; font-family: var(--font-family-display); color: #0284C7;">
-          ${Number.isFinite(item.goalScore) ? item.goalScore + '/100' : '—'}
         </td>
         <td style="padding: 0.85rem 0.5rem; color: var(--color-text-muted); font-size: 0.78rem; text-align: right;">
           ${escapeCell(item.date)}
@@ -303,7 +300,7 @@ function initSnackJournal(profile) {
     <label class="journal-snack-item">
       <input type="checkbox" class="journal-item-chk" data-index="${idx}" style="accent-color: var(--color-primary); width: 1.1rem; height: 1.1rem; cursor: pointer;">
       <div style="flex: 1;">
-        <div style="font-size: 0.86rem; font-weight: 700; color: var(--color-text-main);">${escapeCell(item.name)}</div>
+        <div style="font-size: 0.86rem; font-weight: 700; color: var(--color-text-main);">${escapeCell(item.name)}${item.sample ? ' · unverified sample' : ''}</div>
         <div style="font-size: 0.74rem; color: var(--color-text-muted);">
           ${item.calories} kcal • ${item.sodium}mg Na • ${item.sugar}g Sugar
         </div>

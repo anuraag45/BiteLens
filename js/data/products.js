@@ -1,6 +1,6 @@
 /* ==========================================================================
    BiteLens Web Application - Consolidated Indian Packaged Products Catalog
-   Verified against FSSAI regulatory filings and Open Food Facts India.
+   Unverified sample nutrition values for demonstration.
    ========================================================================== */
 
 export const PRODUCTS_DATA = [
@@ -23,11 +23,7 @@ export const PRODUCTS_DATA = [
       fat: 34.6,
       sodium: 860
     },
-    biteLensScore: 26,
-    fssaiVerified: {
-      source: "FSSAI Regulated Package Declaration & Open Food Facts India",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: ["roasted-masala-makhana", "roasted-chana-turmeric"]
   },
   {
@@ -49,11 +45,7 @@ export const PRODUCTS_DATA = [
       fat: 6.2,
       sodium: 180
     },
-    biteLensScore: 92,
-    fssaiVerified: {
-      source: "FSSAI Standard Label & Clean Label Verification",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: []
   },
   {
@@ -75,11 +67,7 @@ export const PRODUCTS_DATA = [
       fat: 15.7,
       sodium: 1120
     },
-    biteLensScore: 36,
-    fssaiVerified: {
-      source: "FSSAI License Label Declaration & Open Food Facts IN",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: ["multigrain-oats-crisp", "roasted-chana-turmeric"]
   },
   {
@@ -101,11 +89,7 @@ export const PRODUCTS_DATA = [
       fat: 7.0,
       sodium: 140
     },
-    biteLensScore: 76,
-    fssaiVerified: {
-      source: "FSSAI Packaged Food Label Inspection",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: []
   },
   {
@@ -127,11 +111,7 @@ export const PRODUCTS_DATA = [
       fat: 34.5,
       sodium: 680
     },
-    biteLensScore: 52,
-    fssaiVerified: {
-      source: "FSSAI Ingredients Audit",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: ["roasted-masala-makhana"]
   },
   {
@@ -153,11 +133,7 @@ export const PRODUCTS_DATA = [
       fat: 2.8,
       sodium: 75
     },
-    biteLensScore: 58,
-    fssaiVerified: {
-      source: "Open Food Facts IN & FSSAI Dairy Norms",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: ["plain-greek-yogurt"]
   },
   {
@@ -179,11 +155,7 @@ export const PRODUCTS_DATA = [
       fat: 2.5,
       sodium: 45
     },
-    biteLensScore: 95,
-    fssaiVerified: {
-      source: "FSSAI Dairy Standards",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: []
   },
   {
@@ -205,11 +177,7 @@ export const PRODUCTS_DATA = [
       fat: 6.8,
       sodium: 220
     },
-    biteLensScore: 94,
-    fssaiVerified: {
-      source: "FSSAI Traditional Food Certification",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: []
   },
   {
@@ -231,11 +199,7 @@ export const PRODUCTS_DATA = [
       fat: 0.0,
       sodium: 15
     },
-    biteLensScore: 28,
-    fssaiVerified: {
-      source: "FSSAI Soft Drinks Regulatory Declaration",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: ["unsweetened-coconut-water"]
   },
   {
@@ -257,11 +221,7 @@ export const PRODUCTS_DATA = [
       fat: 0.1,
       sodium: 25
     },
-    biteLensScore: 96,
-    fssaiVerified: {
-      source: "FSSAI Fresh Beverage Standard",
-      verifiedDate: "2026-03-15"
-    },
+    "nutritionSource": "Unverified sample",
     swaps: []
   }
 ];

@@ -11,11 +11,9 @@
    8. Multi-language explanations in English, Hindi, and Gujarati
    ========================================================================== */
 
-import { performOpticalOCR, calculateBiteLensScore, lookupBarcodeTelemetry } from './analyze.js';
+import { performOpticalOCR, calculateBiteLensScore, scoreProduct, resolveAdditive, lookupBarcodeTelemetry } from './analyze.js';
 import { defaultSwapsEngine } from './swaps.js';
-import { getUserProfile } from './calculators.js';
 import productsData from './data/products.js';
-import { ADDITIVE_DATABASE } from './additive-database.js';
 import { Html5Qrcode } from 'html5-qrcode';
 
 let activeHtml5Qrcode = null;
@@ -77,7 +75,7 @@ function bindManualBarcodeEntry() {
       if (request !== requestNumber) return;
       if (result) {
         renderAnalysisDossier({
-          origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
+          origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Catalog · unverified sample nutrition',
           name: result.product.name,
           nutrients: result.product.diaryValues ?? result.product.macrosPer100g,
           brand: result.product.brand,
@@ -235,12 +233,7 @@ async function processUploadedImage(file) {
 
     renderAnnotatedImage(imgUrl, ocrResult.annotatedBoxes);
 
-    const userProfile = getUserProfile() || {};
-    const scoreData = calculateBiteLensScore({
-      novaGroup: ocrResult.additives.length > 1 ? 4 : (ocrResult.additives.length === 1 ? 3 : 2),
-      additives: ocrResult.additives,
-      userGoal: userProfile.weightGoal || 'maintenance'
-    });
+    const scoreData = calculateBiteLensScore({ additives: ocrResult.additives });
 
     currentAnalysisResult = {
       origin: "Label photo · browser OCR",
@@ -429,7 +422,7 @@ function startBarcodeScanner() {
       }
       if (result) {
         renderAnalysisDossier({
-          origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Bundled catalog lookup',
+          origin: result.source === 'open_food_facts' ? 'Open Food Facts lookup' : 'Catalog · unverified sample nutrition',
           name: result.product.name,
           nutrients: result.product.diaryValues ?? result.product.macrosPer100g,
           brand: result.product.brand,
@@ -469,39 +462,16 @@ function bindPresetChips() {
   });
 }
 
-function loadSampleProduct(productId) {
+export function loadSampleProduct(productId) {
   const product = productsData.find(p => p.id === productId);
   if (!product) return;
 
-  const userProfile = getUserProfile() || {};
-  const additives = product.detectedAdditives.map(code => {
-    const found = ADDITIVE_DATABASE.find(a => a.code === code);
-    return found || {
-      code,
-      name: code,
-      category: 'Additive',
-      penaltyWeight: 6,
-      riskLevel: 'moderate',
-      plainText: 'Permitted packaged food additive.',
-      translations: {
-        en: 'Permitted packaged food additive.',
-        hi: 'पैकेज्ड खाद्य पदार्थों में उपयोग के लिए स्वीकृत एडिटिव।',
-        gu: 'પેકેજ્ડ ફૂડમાં માન્ય ફૂડ એડિટિવ.'
-      },
-      fssaiStatus: 'Status unavailable.'
-    };
-  });
-
-  const scoreData = calculateBiteLensScore({
-    novaGroup: product.novaGroup,
-    additives,
-    macros: product.macrosPer100g,
-    userGoal: userProfile.weightGoal || 'maintenance'
-  });
-
+  const additives = product.detectedAdditives.map(resolveAdditive);
+  const scoreData = scoreProduct(product);
   const swaps = defaultSwapsEngine.getSwapsForProduct(product);
 
   currentAnalysisResult = {
+    origin: 'Catalog · unverified sample nutrition',
     name: product.name,
     nutrients: product.macrosPer100g,
     brand: product.brand,
@@ -519,7 +489,7 @@ function loadSampleProduct(productId) {
 /**
  * 7. Dossier Rendering: Score Dial, Stacked Bar & Itemized Explanations
  */
-function renderAnalysisDossier(data) {
+export function renderAnalysisDossier(data) {
   const nameEl = document.getElementById('dossier-prod-name');
   const catEl = document.getElementById('dossier-prod-cat');
   const iconEl = document.getElementById('dossier-prod-icon');
@@ -552,7 +522,8 @@ function renderAnalysisDossier(data) {
 
   const score = data.scoreData.score;
   if (scoreValEl) {
-    scoreValEl.textContent = score;
+    scoreValEl.textContent = score ?? '';
+    scoreValEl.parentElement.style.display = score === null ? 'none' : 'flex';
     scoreValEl.style.color = data.scoreData.tierColor;
   }
 
@@ -563,7 +534,7 @@ function renderAnalysisDossier(data) {
   }
 
   if (novaBadgeEl) {
-    novaBadgeEl.textContent = `NOVA Group ${data.scoreData.novaGroup}`;
+    novaBadgeEl.textContent = data.scoreData.novaGroup ? `NOVA Group ${data.scoreData.novaGroup}` : 'NOVA unknown';
   }
 
   if (rawTextEl) {
@@ -588,14 +559,14 @@ function renderAnalysisDossier(data) {
   // Render Decoded Additives with Multi-Language Explanations (EN, HI, GU)
   if (additivesSec) {
     const adds = (data.detectedAdditives || []).map(item =>
-      typeof item === 'string' ? ADDITIVE_DATABASE.find(entry => entry.code === item) : item
+      typeof item === 'string' ? resolveAdditive(item) : item
     ).filter(Boolean);
     if (adds.length > 0) {
       additivesSec.style.display = 'block';
       const itemsHTML = adds.map(add => {
         const trans = add.translations?.[currentLanguage] || add.plainText || add.name || add.code;
-        const color = add.riskLevel === 'caution' ? '#DC2626' : (add.riskLevel === 'moderate' ? '#D97706' : '#16A34A');
-        const bg = add.riskLevel === 'caution' ? '#FEF2F2' : (add.riskLevel === 'moderate' ? '#FFFBEB' : '#F0FDF4');
+        const color = add.riskLevel === 'unknown' ? '#475569' : add.riskLevel === 'caution' ? '#DC2626' : (add.riskLevel === 'moderate' ? '#D97706' : '#16A34A');
+        const bg = add.riskLevel === 'unknown' ? '#F1F5F9' : add.riskLevel === 'caution' ? '#FEF2F2' : (add.riskLevel === 'moderate' ? '#FFFBEB' : '#F0FDF4');
         return `
           <div style="background: ${bg}; border: 1px solid var(--color-border); border-left: 3px solid ${color}; border-radius: var(--radius-sm); padding: 0.65rem 0.85rem; margin-bottom: 0.5rem;">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.25rem;">
@@ -642,7 +613,7 @@ function renderAnalysisDossier(data) {
             </div>
           </div>
           <span style="font-size: 0.82rem; font-weight: 800; background: var(--color-primary); color: #FFFFFF; padding: 0.25rem 0.6rem; border-radius: 99px;">
-            Score: ${swap.swapProduct.biteLensScore}/100
+            ${swap.swapScore === null ? 'Not enough data' : `Score: ${swap.swapScore}/100`}
           </span>
         </div>
         <ul style="margin: 0.5rem 0 0 1.25rem; font-size: 0.78rem; color: #065F46; padding: 0;">
@@ -656,7 +627,8 @@ function renderAnalysisDossier(data) {
 
   // Render WhatsApp Share Action Loop
   if (shareSec) {
-    const shareText = encodeURIComponent(`🔍 BiteLens Food Analysis: ${data.name} scored ${score}/100 (${data.scoreData.tier}) on BiteLens. Check what's in your food: https://bitelenss.vercel.app/scan`);
+    const summary = score === null ? 'Not enough data' : `${score}/100 (${data.scoreData.tier})`;
+    const shareText = encodeURIComponent(`BiteLens · ${data.name ?? 'Label'} · ${data.origin ?? 'Scan'} · ${summary}`);
     shareSec.innerHTML = `
       <div style="background: #F8FAFC; border: 1px dashed var(--color-border); border-radius: var(--radius-sm); padding: 0.85rem; text-align: center;">
         <div style="font-size: 0.78rem; font-weight: 700; color: var(--color-text-main); margin-bottom: 0.45rem;">
@@ -673,6 +645,7 @@ function renderAnalysisDossier(data) {
   const remember = document.getElementById('remember-scan');
   if (remember) {
     remember.textContent = 'Save scan on this device';
+    remember.hidden = score === null;
     remember.onclick = () => {
       remember.textContent = recordScanToHistory(data) ? 'Saved in device history' : 'Storage unavailable. Retry save';
     };
@@ -688,14 +661,14 @@ function recordScanToHistory(data) {
     const entry = {
       id: Date.now(),
       name: data.name,
+      sample: data.origin?.includes("unverified sample") ?? false,
       cat: data.category || 'Packaged Food',
       nova: data.scoreData.novaGroup,
       healthScore: data.scoreData.score,
-      goalScore: Math.max(20, Math.min(100, Math.round(data.scoreData.score * 0.95))),
       date: new Date().toLocaleDateString('en-IN', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
       hash: 'ocr-' + Math.random().toString(36).substring(2, 8)
     };
-    if (!history.length || history[0].name !== entry.name) {
+    if (!history.length || history[0].name !== entry.name || history[0].healthScore !== entry.healthScore) {
       history.unshift(entry);
       if (history.length > 30) history.pop();
       localStorage.setItem(KEY, JSON.stringify(history));
