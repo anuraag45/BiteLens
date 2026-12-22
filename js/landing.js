@@ -20,7 +20,7 @@ const swapText = score === null || swapScore === null ? 'Not enough data' :
 
 export function initLandingPage() {
   document.getElementById('demo-swap').textContent = swapText;
-  document.getElementById('demo-summary').textContent = `${demo.name} · ${summary}. ${swapText}.`;
+  document.getElementById('demo-summary').textContent = `Scripted example: ${demo.name} · ${summary}. ${swapText}.`;
   initScrollDecode();
   initWhatsAppShareCard();
   updateOnboardingBanner();
@@ -52,19 +52,19 @@ function initScrollDecode() {
     if (stageIndex < 3 && scoreGauge) scoreGauge.textContent = "--";
     if (stageIndex === 0) {
       labelHighlight.innerHTML = `Rice Meal (52.8%), Edible Vegetable Oil (Palmolein Oil), Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, Salt, Sugar, Acidity Regulator (INS 330), Flavor Enhancer (INS 627), Flavor Enhancer (INS 631).`;
-      if (statusBadge) statusBadge.textContent = "Raw Label Captured";
+      if (statusBadge) statusBadge.textContent = "Scripted example · Raw Label Captured";
       if (swapBox) swapBox.style.display = "none";
     } else if (stageIndex === 1) {
       labelHighlight.innerHTML = `Rice Meal (52.8%), Edible Vegetable Oil (Palmolein Oil), Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, Salt, Sugar, <span style="background: #E8F5E9; color: #166534; padding: 2px 5px; border-radius: 4px; font-weight: 700;">Acidity Regulator (INS 330)</span>, Flavor Enhancer (INS 627), Flavor Enhancer (INS 631).`;
-      if (statusBadge) statusBadge.textContent = "INS 330 (Citric Acid) Identified • Low Concern";
+      if (statusBadge) statusBadge.textContent = "Scripted example · INS 330 (Citric Acid) Identified • Low Concern";
       if (swapBox) swapBox.style.display = "none";
     } else if (stageIndex === 2) {
       labelHighlight.innerHTML = `Rice Meal (52.8%), Edible Vegetable Oil (Palmolein Oil), Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, Salt, Sugar, <span style="background: #E8F5E9; color: #166534; padding: 2px 4px; border-radius: 4px;">INS 330</span>, <span style="background: #FEF3C7; color: #92400E; padding: 2px 5px; border-radius: 4px; font-weight: 700;">Flavor Enhancers (INS 627, INS 631)</span>.`;
-      if (statusBadge) statusBadge.textContent = "Dual Umami Multipliers (Purine Precursors) • UPF Flag";
+      if (statusBadge) statusBadge.textContent = "Scripted example · Dual Umami Multipliers (Purine Precursors) • UPF Flag";
       if (swapBox) swapBox.style.display = "none";
     } else {
       labelHighlight.innerHTML = `Rice Meal (52.8%), <span style="background: #FEE2E2; color: #991B1B; padding: 2px 4px; border-radius: 4px; font-weight: 700;">Palmolein Oil (34.6% Fat)</span>, Corn Meal (19.8%), Gram Meal (3.3%), Spices and Condiments, <span style="background: #FEE2E2; color: #991B1B; padding: 2px 4px; border-radius: 4px; font-weight: 700;">Salt (860mg Sodium)</span>, Sugar, <span style="background: #E8F5E9; color: #166534; padding: 2px 4px; border-radius: 4px;">INS 330</span>, <span style="background: #FEF3C7; color: #92400E; padding: 2px 4px; border-radius: 4px; font-weight: 700;">INS 627 & 631</span>.`;
-      if (statusBadge) statusBadge.textContent = summary;
+      if (statusBadge) statusBadge.textContent = `Scripted example · ${summary}`;
       if (scoreGauge) scoreGauge.textContent = score ?? '—';
       if (swapBox) swapBox.style.display = "block";
     }
