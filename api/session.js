@@ -5,7 +5,7 @@ const flags = '; Path=/; Secure; HttpOnly; SameSite=Strict; Max-Age=';
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'private, no-store');
   const path = req.query.route;
-  if (typeof path !== 'string' || !/^(auth\/(login|register|me|logout)|diary(\/[a-f0-9-]{36})?|tracker)$/.test(path))
+  if (typeof path !== 'string' || !/^(auth\/(login|register|me|logout)|account\/(export|delete)|diary(\/[a-f0-9-]{36})?|tracker)$/.test(path))
     return res.status(404).end();
   const write = req.method !== 'GET';
   if (write && (req.headers.origin !== 'https://' + req.headers.host ||
@@ -25,9 +25,11 @@ export default async function handler(req, res) {
   try {
     const result = await fetch(target, {method:req.method, headers, redirect:'error',
       body:write && req.body ? JSON.stringify(req.body) : undefined, signal:AbortSignal.timeout(20000)});
-    if (path === 'auth/logout' || (!signingIn && result.status === 401))
+    if (path === 'auth/logout' || (path === 'account/delete' && result.status === 204) || (!signingIn && result.status === 401))
       res.setHeader('Set-Cookie',cookie + '=' + flags + '0');
     if (result.status === 204 || !result.ok) return res.status(result.status).end();
+    const disposition = result.headers?.get?.('content-disposition');
+    if (disposition) res.setHeader('Content-Disposition', disposition);
     const data = await result.json();
     if (signingIn) {
       if (!/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(data.token)) return res.status(502).end();

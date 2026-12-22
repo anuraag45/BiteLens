@@ -1,4 +1,4 @@
-import { get, put, BlobPreconditionFailedError } from '@vercel/blob';
+import { get, put, del, BlobPreconditionFailedError } from '@vercel/blob';
 import { randomBytes, randomUUID, scrypt, createHash, timingSafeEqual } from 'node:crypto';
 import { promisify } from 'node:util';
 const hash = (x) => createHash('sha256').update(x).digest('hex');
@@ -16,7 +16,7 @@ import { projectQuota } from '../lib/quota.js';
 import { provider, recognize, GeminiError } from '../lib/vision.js';
 
 export default createHandler();
-export function createHandler(storage = { get, put }, analyze = recognize) {
+export function createHandler(storage = { get, put, del }, analyze = recognize) {
   return async function handler(req, res) {
     res.setHeader('Cache-Control', 'private, no-store');
     const send = (code, value = {}) => res.status(code).json(value);
@@ -36,6 +36,15 @@ export function createHandler(storage = { get, put }, analyze = recognize) {
     const model = photo && provider();
     const b = req.body || {};
     const login = path === 'auth/login' || path === 'auth/register';
+    const accountExport = path === 'account/export';
+    const accountDelete = path === 'account/delete';
+    const rateLimit = (ip) => {
+      const now = Date.now();
+      for (const [k, v] of buckets) if (v.until < now) buckets.delete(k);
+      const slot = buckets.get(ip) || { until: now + 60000, n: 0 };
+      buckets.set(ip, slot);
+      return ++slot.n <= 15;
+    };
     let id, secret, email;
     if (login) {
       if (method !== 'POST') return send(405);
@@ -50,17 +59,19 @@ export function createHandler(storage = { get, put }, analyze = recognize) {
         Buffer.byteLength(b.password) > 72
       )
         return send(400);
-      const ip = req.headers['x-real-ip'] || 'unknown',
-        now = Date.now();
-      for (const [k, v] of buckets) if (v.until < now) buckets.delete(k);
-      const slot = buckets.get(ip) || { until: now + 60000, n: 0 };
-      buckets.set(ip, slot);
-      if (++slot.n > 15) return send(429);
+      if (!rateLimit(req.headers['x-real-ip'] || 'unknown')) return send(429);
       id = hash(email);
     } else {
+      if (accountExport && method !== 'GET') return send(405);
+      if (accountDelete && method !== 'POST') return send(405);
       const m = /^Bearer ([a-f0-9]{64})\.([a-f0-9]{64})$/.exec(req.headers.authorization || '');
       if (!m) return send(401);
       [, id, secret] = m;
+      if (accountDelete) {
+        if (typeof b.password !== 'string' || b.password.length < 12 || Buffer.byteLength(b.password) > 72)
+          return send(400);
+        if (!rateLimit(req.headers['x-real-ip'] || 'unknown')) return send(429);
+      }
     }
     const key = 'test-accounts/' + id + '.json';
     try {
@@ -95,6 +106,27 @@ export function createHandler(storage = { get, put }, analyze = recognize) {
           if (!a || !a.sessions.some((x) => x.key === hash(secret) && x.until > Date.now())) return send(401);
           if (path === 'auth/me') return send(200, { user: a.user });
           if (req.headers['x-diary-owner'] !== a.user.id) return send(409);
+          if (accountExport) {
+            res.setHeader('Content-Disposition', 'attachment; filename="bitelens-diary-export.json"');
+            return send(200, {
+              exportedAt: new Date().toISOString(),
+              user: { id: a.user.id, email: a.user.email },
+              meals: a.meals || {},
+              records: a.records || {},
+              scans: a.scans || [],
+            });
+          }
+          if (accountDelete) {
+            if (!timingSafeEqual(Buffer.from(a.digest, 'hex'), await derive(b.password, a.salt, 64)))
+              return send(403, { error: 'invalid_password' });
+            try {
+              await storage.del(key, { ifMatch: item.blob.etag });
+            } catch (e) {
+              if (e instanceof BlobPreconditionFailedError) continue;
+              throw e;
+            }
+            return res.status(204).end();
+          }
           if (photo) {
             if (!model) return send(503);
             if (!reserve(a)) {

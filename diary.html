@@ -97,6 +97,34 @@
           <p>Recorded energy in kcal</p>
           <div id="bars"></div>
         </section>
+        <section id="account-settings">
+          <h2>Account</h2>
+          <p>Download your server-stored Diary data or permanently delete your account.</p>
+          <div class="row account-actions">
+            <button type="button" id="export-account">Export my data</button>
+            <button type="button" id="delete-account-open" class="danger-outline">Delete my account</button>
+          </div>
+          <p role="status" id="account-notice"></p>
+          <form id="delete-account-form" hidden>
+            <p class="danger-warning">
+              Permanently delete your account and server-stored Diary records. This action cannot be undone. Data stored separately on your device will not be removed.
+            </p>
+            <label
+              >Confirm your password<input
+                type="password"
+                name="password"
+                id="delete-account-password"
+                required
+                minlength="12"
+                maxlength="72"
+                autocomplete="current-password"
+            /></label>
+            <div class="row account-actions">
+              <button type="submit" id="delete-account-confirm" class="danger">Permanently delete account</button>
+              <button type="button" id="delete-account-cancel">Cancel</button>
+            </div>
+          </form>
+        </section>
         <nav aria-label="Diary shortcuts">
           <a href="#summary">Overview</a><a href="#meal">Add food</a><a href="scan.html">Scan</a
           ><a href="#logged">Meals</a><a href="#week">Trends</a>

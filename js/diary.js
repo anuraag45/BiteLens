@@ -38,6 +38,10 @@ async function api(path, method = 'GET', data) {
     if (owner) location.reload();
     throw Error('Check your email and password.');
   }
+  if (r.status === 403 && path === 'account/delete')
+    throw Error('Incorrect password. Your account was not deleted.');
+  if (r.status === 400 && path === 'account/delete')
+    throw Error('Enter your current password (at least 12 characters).');
   if (r.status === 400 && path === 'auth/register')
     throw Error('Use a valid email and a password of at least 12 characters and at most 72 bytes.');
   if (!r.ok)
@@ -242,6 +246,61 @@ el('logout').onclick = async () => {
     location.replace(location.pathname);
   } catch (e) {
     message(e.message);
+  }
+};
+const accountNotice = (text = '') => {
+  el('account-notice').textContent = text;
+};
+const setAccountBusy = (busy) => {
+  for (const id of ['export-account', 'delete-account-open', 'delete-account-confirm', 'delete-account-cancel']) {
+    el(id).disabled = busy;
+  }
+};
+el('export-account').onclick = async () => {
+  setAccountBusy(true);
+  accountNotice();
+  try {
+    const data = await api('account/export');
+    const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'bitelens-diary-export.json';
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    accountNotice('Your data export has started.');
+  } catch (e) {
+    accountNotice(e.message);
+  } finally {
+    setAccountBusy(false);
+  }
+};
+el('delete-account-open').onclick = () => {
+  accountNotice();
+  el('delete-account-form').hidden = false;
+  el('delete-account-password').focus();
+};
+el('delete-account-cancel').onclick = () => {
+  el('delete-account-form').reset();
+  el('delete-account-form').hidden = true;
+  accountNotice();
+};
+el('delete-account-form').onsubmit = async (e) => {
+  e.preventDefault();
+  const password = el('delete-account-password').value;
+  if (password.length < 12) return accountNotice('Enter your current password (at least 12 characters).');
+  setAccountBusy(true);
+  accountNotice();
+  try {
+    await api('account/delete', 'POST', { password });
+    owner = undefined;
+    el('delete-account-form').reset();
+    location.replace(location.pathname);
+  } catch (err) {
+    accountNotice(err.message);
+  } finally {
+    setAccountBusy(false);
   }
 };
 window.addEventListener('pageshow', (e) => {

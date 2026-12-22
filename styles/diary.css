@@ -184,6 +184,40 @@
 #diary nav {
   display: none;
 }
+#diary .account-actions {
+  justify-content: flex-start;
+  margin-top: 12px;
+}
+#diary #delete-account-form {
+  border-color: #f3c6c6;
+  background: #fffafa;
+  margin: 14px 0 0;
+  padding: 16px;
+}
+#diary .danger-warning {
+  color: #963719;
+  font-weight: 600;
+  margin-top: 0;
+}
+#diary button.danger-outline {
+  color: #963719;
+  border-color: #e6b8b8;
+}
+#diary button.danger-outline:hover {
+  background: #fee2e2;
+}
+#diary button.danger {
+  background: #b91c1c;
+  color: white;
+  border-color: #b91c1c;
+}
+#diary button.danger:hover {
+  background: #991b1b;
+}
+#diary #account-notice {
+  color: #963719;
+  font-weight: 600;
+}
 @media (max-width: 700px) {
   #diary {
     padding: 18px 14px calc(90px + env(safe-area-inset-bottom));
