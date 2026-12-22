@@ -16,7 +16,7 @@
   },
   "dependencies": {
     "@tesseract.js-data/eng": "1.0.0",
-    "dompurify": "^3.4.16",
+    "dompurify": "^3.5.0",
     "gsap": "^3.12.7",
     "html5-qrcode": "^2.3.8",
     "lucide": "^0.479.0",
