@@ -1,10 +1,22 @@
 # BiteLens
 
-The distributed Android diary runs [Phone.tsx](phone-test/client/Phone.tsx) in an Android WebView. Its authenticated [Node API](phone-test/api/diary.js) stores private account records in Vercel Blob. The web companion reaches this service through `api/session.js`. The Expo and Go projects are separate prototypes.
+The Android diary uses a WebView. [Phone.tsx](phone-test/client/Phone.tsx) is the checkout source for the next build. Its authenticated [Node API](phone-test/api/diary.js) stores private account records in Vercel Blob. The web companion reaches this service through `api/session.js`. The Expo and Go projects are separate prototypes.
+
+## Which client calls which backend?
+
+| Client or artifact | Data path | Scope |
+|---|---|---|
+| Repository APK | Android WebView → Node diary service → private Blob records | Diary, barcode, manual meals, recipes, targets and tracking. The embedded bundle predates Scan Meal. |
+| WebView checkout | [Client build](phone-test/client/build.mjs) → [Node routes](phone-test/api/diary.js) | Adds [photo review](phone-test/client/MealScan.jsx) with server-side provider calls. Requires a compatible API. |
+| Browser on Vercel | [Diary](js/diary.js) → [rewrite](vercel.json) → [session proxy](api/session.js) → Node | Proxy allows specific authentication, account, diary and tracker routes. Package OCR and barcode tools run through the browser code. No meal-photo route in this proxy. |
+| Browser via Vite | Same browser code → [local proxy](vite.config.js) → Go | Local API and local data. Running Vite does not test the Vercel proxy. |
+| Expo prototype | [Mobile API client](mobile/src/api/diary.ts) → configured API URL, Go in the setup below | Separate runtime with native integrations. Its reminders, Health Connect and pending additions are outside the WebView APK. |
+
+**Consolidation proposal.** Use the WebView and Node diary as the reference for the shipped flow. Specify the diary, authentication and export contract, run both backends against the same fixtures and verify migration and rollback on disposable accounts before considering a cutover. The prototypes remain separate.
 
 ## Android diary
 
-The [published download](https://bitelenss.vercel.app/download) in `public/downloads/bitelens.apk` is 3.0.0-test.2. It supports barcode lookup, manual meals, recipes, targets, check-ins and trends. It lacks meal photos. Use sample data while testing. There is no account recovery.
+The APK checked into `public/downloads/bitelens.apk` is 3.0.0-test.2. It supports barcode lookup, manual meals, recipes, targets, check-ins and trends. It lacks meal photos. Use sample data while testing. There is no account recovery.
 
 This checkout targets **3.0.0-test.3**. It adds **Scan Meal** in the bottom bar. Choose a photo or capture a plate, review it and tap **Analyse meal**. Correct each portion and check the ingredient weights, especially oils, ghee, gravy and shared sides. Confirm uncertain dishes before saving. One combined entry appears on the selected diary date. Barcode lookup remains on **Diary → Barcode** and manual entry on **Add → Manual**.
 
@@ -22,9 +34,9 @@ The remaining instructions apply to the separate development targets. The Ollama
 4. Save, then try **Repeat** or **Edit**. Changing the entry replaces it. Repeating creates another meal.
 5. Open **Trends** for the last seven days. Select **More** to set energy and protein targets, schedule a reminder or open the earlier label tools.
 
-## Prototype feature matrix
+## Expo and browser features
 
-| Workflow | Android app | Mobile web and desktop |
+| Workflow | Expo with Go | Browser (API depends on hosting) |
 | --- | --- | --- |
 | Diary | Register, sign in, navigate dates, add, edit, remove and repeat meals | Same core account and diary operations |
 | Package labels | Camera or typed barcode against the bundled catalog | Camera, typed code, local catalog, Open Food Facts fallback, label OCR and comparison |

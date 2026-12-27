@@ -47,6 +47,7 @@ func TestAutoMigrate(t *testing.T) {
 }
 
 func TestInitDBFailsClosed(t *testing.T) {
+	t.Chdir(t.TempDir())
 	if database, err := db.InitDB("postgres://invalid:user@127.0.0.1:9999/nonexistent_db?sslmode=disable"); err == nil || database != nil {
 		t.Fatal("must not switch to SQLite")
 	}
@@ -63,11 +64,11 @@ func TestInitDBFailsClosed(t *testing.T) {
 		if sqlDB, err := defaultDB.DB(); err == nil {
 			sqlDB.Close()
 		}
-		os.Remove("app.db")
 	}()
 }
 
 func TestInitDBSQLitePragma(t *testing.T) {
+	t.Chdir(t.TempDir())
 	tempDBFile := "test_pragma_init.db"
 
 	dbHandle, err := db.InitDB(tempDBFile)
@@ -78,7 +79,6 @@ func TestInitDBSQLitePragma(t *testing.T) {
 		if sqlDB, err := dbHandle.DB(); err == nil {
 			sqlDB.Close()
 		}
-		os.Remove(tempDBFile)
 	}()
 
 	var fkStatus int
@@ -136,5 +136,23 @@ func TestPurgeUserDataCascade(t *testing.T) {
 	testDB.Unscoped().Model(&models.ScanHistory{}).Where("id = ?", scan.ID).Count(&count)
 	if count != 0 {
 		t.Errorf("Expected scan history record to be purged via CASCADE after PurgeUserData, count: %d", count)
+	}
+}
+
+func TestSQLiteFixturesRespectWorkingDirectory(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("app.db", 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("app.db", TestInitDBFailsClosed)
+	if info, err := os.Stat("app.db"); err != nil || !info.IsDir() {
+		t.Fatal("working directory changed")
+	}
+	if err := os.Mkdir("test_pragma_init.db", 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("test_pragma_init.db", TestInitDBSQLitePragma)
+	if info, err := os.Stat("test_pragma_init.db"); err != nil || !info.IsDir() {
+		t.Fatal("working directory changed")
 	}
 }
