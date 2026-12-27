@@ -117,6 +117,7 @@ func TestEmpirical_Product_HardDelete_Cascades_ScanHistory(t *testing.T) {
 
 // TestEmpirical_InitDB_SQLite_Missing_PRAGMA_Foreign_Keys demonstrates that InitDB does NOT enable PRAGMA foreign_keys for SQLite.
 func TestEmpirical_InitDB_SQLite_Missing_PRAGMA_Foreign_Keys(t *testing.T) {
+	t.Chdir(t.TempDir())
 	tempDBFile := "test_fk_temp.db"
 
 	// Initialize DB via InitDB
@@ -128,7 +129,6 @@ func TestEmpirical_InitDB_SQLite_Missing_PRAGMA_Foreign_Keys(t *testing.T) {
 		if sqlDB, err := dbHandle.DB(); err == nil {
 			sqlDB.Close()
 		}
-		os.Remove(tempDBFile)
 	}()
 	if err := db.AutoMigrate(dbHandle); err != nil {
 		t.Fatalf("AutoMigrate failed: %v", err)
@@ -212,5 +212,16 @@ func TestEmpirical_NotionTaxonomy_Product_Validation(t *testing.T) {
 	err = testDB.Create(&emptyProd).Error
 	if err == nil {
 		t.Logf("FINDING: Product model allows empty/null Basis and DataConfidence values without defaulting or validation error.")
+	}
+}
+
+func TestSQLiteFixturesRespectWorkingDirectory(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.Mkdir("test_fk_temp.db", 0700); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("test_fk_temp.db", TestEmpirical_InitDB_SQLite_Missing_PRAGMA_Foreign_Keys)
+	if info, err := os.Stat("test_fk_temp.db"); err != nil || !info.IsDir() {
+		t.Fatal("working directory changed")
 	}
 }
