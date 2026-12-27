@@ -65,3 +65,7 @@ mkdir -p /tmp/reader-test
 javac -cp "$ZXING" -d /tmp/reader-test BarcodeReader.java ReaderTest.java
 java -cp /tmp/reader-test:"$ZXING" com.bitelens.phonetest.ReaderTest
 ```
+
+## Deployment source
+
+The bitelens-phone-test project deploys this directory from the master branch. Verify the API using /healthz. The parent website deploys separately from the same repository.
