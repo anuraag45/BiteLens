@@ -684,7 +684,7 @@ def main():
              "Official Indus University SGP Report (DOCX format, 41.3 KB)",
              "Printable responsive HTML academic report with CSS print media",
              "Complete 10-reference bibliography & architecture schematics",
-             "Viva Voce Oral Defense Master Pack (SGP_PROJECT_BOOST.md)",
+             "Development and verification guide (DEVELOPMENT.md)",
              "WBS & 16-Week Project Timelines (SGP_PROJECT_PLAN.md)"
          ],
          C_NAVY_LIGHT)
