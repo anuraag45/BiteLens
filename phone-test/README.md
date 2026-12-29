@@ -1,6 +1,6 @@
 # BiteLens Android diary · 3.0.0-test.3
 
-This directory contains the Android WebView client and its Vercel API. Keep the existing private Blob store and hostname when upgrading. The published test.2 APK can still call its original routes. Health Connect and scheduled reminders belong to the Expo prototype.
+This directory contains the Android WebView client and its Vercel API. Keep the existing private Blob store and hostname when upgrading. The previous test.2 APK can still call its original routes. Health Connect and scheduled reminders belong to the Expo prototype.
 
 ## Scan Meal
 
@@ -52,7 +52,9 @@ From the top-level repository run npm ci, then cd phone-test/client, npm ci and 
 
 Run bash phone-test/android/build.sh from the repository root with ANDROID_HOME, KEYSTORE (absolute path), STOREPASS and OUTPUT (absolute APK filename) set in your private environment. The key alias is bitelens-test. Signing secrets are excluded from the archive. An APK signed with a different key requires removing this test app before reinstalling. Sync pending meals before removing the app.
 
-Verify the installed certificate before distribution. The published test.2 APK uses com.bitelens.phonetest, version code 30002 and SHA-256 certificate fingerprint 7f87b31dba9477dc1a725a5b34279a9e36ef48f1907c4fd75d2b03f0f5095f9b. This build uses 30003. Never substitute the debug key. Test upgrades, camera permission denial, gallery URI access, offline replay and account switching on Android 8 or newer with a current WebView.
+BiteLens Preview installs alongside test.2. Sign in again to access synced records. Pending entries stay in the previous app, so sync them there before uninstalling it.
+
+Verify the installed certificate before distribution. The previous test.2 APK uses com.bitelens.phonetest, version code 30002 and SHA-256 certificate fingerprint 7f87b31dba9477dc1a725a5b34279a9e36ef48f1907c4fd75d2b03f0f5095f9b. Test.3 uses com.bitelens.preview, version code 30003 and SHA-256 certificate fingerprint a02dec281abb0f812c33493dde033c653b9531d2231a275b23708f13c39fb80a. Never substitute the debug key. Test upgrades, camera permission denial, gallery URI access, offline replay and account switching on Android 8 or newer with a current WebView.
 
 ## Barcode scanner
 

@@ -31,6 +31,12 @@ jobs:
       - run: npm ci && npm test && npm run build
       - run: npm ci && node --test tests/meal.test.js && cd client && npm ci && node build.mjs
         working-directory: phone-test
+      - name: Verify APK signature, version and bundled client
+        run: |
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs public/downloads/bitelens.apk
+          "$tools/aapt" dump badging public/downloads/bitelens.apk > /tmp/apk-info
+          python tests/apk.py /tmp/apk-info
       - name: Check built website and WebView with simulated services
         run: |
           python tests/website.py

@@ -2,7 +2,7 @@
 
 Scan a packaged food label, look up additives and log a portion in a food diary.
 
-**[Try the scanner](https://bitelenss.vercel.app/scan)** · [Search additives](https://bitelenss.vercel.app/additives) · [Download Android test.2](https://bitelenss.vercel.app/downloads/bitelens.apk) · [CI results](https://github.com/anuraag45/BiteLens/actions/workflows/verify.yml)
+**[Try the scanner](https://bitelenss.vercel.app/scan)** · [Search additives](https://bitelenss.vercel.app/additives) · [Download Android test.3](https://bitelenss.vercel.app/downloads/bitelens.apk) · [CI results](https://github.com/anuraag45/BiteLens/actions/workflows/verify.yml)
 
 <p>
   <img src="docs/screenshots/barcode.png" width="31%" alt="Sample barcode result showing how each ingredient affects the score">
@@ -21,10 +21,12 @@ BiteLens began as a [four-person project at Indus University](about.html). Anura
 
 ## Android builds
 
+BiteLens Preview installs alongside test.2. Sign in again to access synced records. Pending entries stay in the previous app, so sync them there before uninstalling it.
+
 | Version | Availability |
 | --- | --- |
-| 3.0.0-test.2 | [Signed APK](public/downloads/bitelens.apk) · [Source at publication](https://github.com/anuraag45/BiteLens/tree/49da2728cb7eaa7da18157426b41dd8a8412eeed/phone-test). Supports barcode and manual entry. |
-| 3.0.0-test.3 | [Unreleased WebView source](phone-test/README.md). Adds meal photo review. Device testing is pending. |
+| 3.0.0-test.2 | [Previous build and source](https://github.com/anuraag45/BiteLens/tree/49da2728cb7eaa7da18157426b41dd8a8412eeed). Supports barcode and manual entry. |
+| 3.0.0-test.3 | [Signed APK](public/downloads/bitelens.apk) · [Build guide](phone-test/README.md). Photo analysis requires a configured server. Physical device testing is pending. |
 
 Use sample data. Account recovery is unavailable. There are no verified active-user or retention figures.
 

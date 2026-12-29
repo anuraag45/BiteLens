@@ -1,12 +1,12 @@
 # BiteLens development guide
 
-The Android diary uses a WebView. [Phone.tsx](phone-test/client/Phone.tsx) is the checkout source for the next build. Its authenticated [Node API](phone-test/api/diary.js) stores private account records in Vercel Blob. The web companion reaches this service through `api/session.js`. The Expo and Go projects are separate prototypes.
+The Android diary uses a WebView. [Phone.tsx](phone-test/client/Phone.tsx) is the source for the Android client. Its authenticated [Node API](phone-test/api/diary.js) stores private account records in Vercel Blob. The web companion reaches this service through `api/session.js`. The Expo and Go projects are separate prototypes.
 
 ## Which client calls which backend?
 
 | Client or artifact | Data path | Scope |
 |---|---|---|
-| Repository APK | Android WebView → Node diary service → private Blob records | Diary, barcode, manual meals, recipes, targets and tracking. The embedded bundle predates Scan Meal. |
+| Repository APK | Android WebView → Node diary service → private Blob records | Diary, barcode, manual meals, recipes, targets and tracking. Includes Scan Meal. |
 | WebView checkout | [Client build](phone-test/client/build.mjs) → [Node routes](phone-test/api/diary.js) | Adds [photo review](phone-test/client/MealScan.jsx) with server-side provider calls. Requires a compatible API. |
 | Browser on Vercel | [Diary](js/diary.js) → [rewrite](vercel.json) → [session proxy](api/session.js) → Node | Proxy allows specific authentication, account, diary and tracker routes. Package OCR and barcode tools run through the browser code. No meal-photo route in this proxy. |
 | Browser via Vite | Same browser code → [local proxy](vite.config.js) → Go | Local API and local data. Running Vite does not test the Vercel proxy. |
@@ -16,9 +16,9 @@ The Android diary uses a WebView. [Phone.tsx](phone-test/client/Phone.tsx) is th
 
 ## Android diary
 
-The APK checked into `public/downloads/bitelens.apk` is 3.0.0-test.2. It supports barcode lookup, manual meals, recipes, targets, check-ins and trends. It lacks meal photos. Use sample data while testing. There is no account recovery.
+The APK checked into `public/downloads/bitelens.apk` is 3.0.0-test.3. BiteLens Preview installs alongside test.2. Sign in again to access synced records. Pending entries stay in the previous app, so sync them there before uninstalling it. Use sample data while testing. There is no account recovery.
 
-This checkout targets **3.0.0-test.3**. It adds **Scan Meal** in the bottom bar. Choose a photo or capture a plate, review it and tap **Analyse meal**. Correct each portion and check the ingredient weights, especially oils, ghee, gravy and shared sides. Confirm uncertain dishes before saving. One combined entry appears on the selected diary date. Barcode lookup remains on **Diary → Barcode** and manual entry on **Add → Manual**.
+Select **Scan Meal** in the bottom bar. Choose a photo or capture a plate, review it and tap **Analyse meal**. Correct each portion and check the ingredient weights, especially oils, ghee, gravy and shared sides. Confirm uncertain dishes before saving. One combined entry appears on the selected diary date. Barcode lookup remains on **Diary → Barcode** and manual entry on **Add → Manual**.
 
 The photo workflow needs the updated API and a Gemini free-tier project. See the [real-photo evaluation](phone-test/tests/RESULTS.md). Physical Android behaviour and nutrient accuracy still need verification. See the [Android build, deployment, privacy and testing guide](phone-test/README.md). Neither the APK in downloads nor the hosted API updates automatically from a local build.
 
