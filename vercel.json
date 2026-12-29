@@ -13,7 +13,6 @@
     { "source": "/how-it-works", "destination": "/learn", "permanent": true },
     { "source": "/science", "destination": "/learn", "permanent": true },
     { "source": "/contact", "destination": "/about", "permanent": true },
-    { "source": "/sgp_report", "destination": "/report", "permanent": true },
     { "source": "/features", "destination": "/index", "permanent": true },
     { "source": "/app", "destination": "/scan", "permanent": true },
     { "source": "/snack-budget", "destination": "/dashboard#journal", "permanent": true },

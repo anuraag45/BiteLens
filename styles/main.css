@@ -1415,11 +1415,23 @@ a:hover {
 
 /* Multi-Column Footer */
 .site-footer {
+  --color-text-main: #f8fafc;
+  --color-text-muted: #cbd5e1;
+  --color-border: #475569;
   margin-top: auto;
   background: #0F172A;
   color: #F8FAFC;
   padding: 4.5rem 0 2rem 0;
   border-top: 1px solid #1E293B;
+}
+
+.site-footer .brand-logo-icon { color: #216644; }
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  --color-text-muted: #86efac;
+  text-decoration: underline !important;
+  text-underline-offset: 3px;
 }
 
 .footer-main-grid {

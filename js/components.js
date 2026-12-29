@@ -168,7 +168,7 @@ export function renderComponents() {
         </div>
 
         <div class="mobile-nav-group">
-          <span class="mobile-nav-group-title">Analysis & Research</span>
+          <span class="mobile-nav-group-title">Tools & Guides</span>
           <a href="additives.html" class="mobile-nav-link ${currentPath === 'additives.html' ? 'active' : ''}">
             <i data-lucide="flask-conical"></i> FSSAI Additives Directory
           </a>
@@ -184,15 +184,12 @@ export function renderComponents() {
         </div>
 
         <div class="mobile-nav-group">
-          <span class="mobile-nav-group-title">Project & Download</span>
+          <span class="mobile-nav-group-title">About & Download</span>
           <a href="download.html" class="mobile-nav-link ${currentPath === 'download.html' ? 'active' : ''}">
             <i data-lucide="download"></i> Download Android APK
           </a>
           <a href="about.html" class="mobile-nav-link ${currentPath === 'about.html' ? 'active' : ''}">
             <i data-lucide="info"></i> About & Mission
-          </a>
-          <a href="report.html" class="mobile-nav-link ${currentPath === 'report.html' ? 'active' : ''}">
-            <i data-lucide="file-text"></i> Technical Report
           </a>
         </div>
       </div>
@@ -301,14 +298,13 @@ export function renderComponents() {
                 <li><a href="learn.html" style="color: var(--color-text-muted); text-decoration: none;">NOVA Classification & Science</a></li>
                 <li><a href="learn.html#faq" style="color: var(--color-text-muted); text-decoration: none;">Labeling FAQ & Myths</a></li>
                 <li><a href="download.html" style="color: var(--color-text-muted); text-decoration: none;">Download Android App</a></li>
-                <li><a href="report.html" style="color: var(--color-text-muted); text-decoration: none;">Academic Project Report</a></li>
               </ul>
             </div>
 
             <div>
-              <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-main);">Privacy & Team</h4>
+              <h4 style="font-size: 0.9rem; margin-bottom: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-text-main);">About BiteLens</h4>
               <ul style="list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.45rem; font-size: 0.85rem;">
-                <li><a href="about.html" style="color: var(--color-text-muted); text-decoration: none;">Mission & Authors</a></li>
+                <li><a href="about.html" style="color: var(--color-text-muted); text-decoration: none;">Mission & Privacy</a></li>
                 <li><a href="about.html#contact" style="color: var(--color-text-muted); text-decoration: none;">Contact Us</a></li>
                 <li><span style="color: var(--color-text-muted); font-size: 0.82rem;">Scanner needs no sign-up • Diary uses an account</span></li>
               </ul>
@@ -316,7 +312,7 @@ export function renderComponents() {
           </div>
 
           <div style="border-top: 1px solid var(--color-border); padding-top: 1.5rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; font-size: 0.82rem; color: var(--color-text-muted);">
-            <div>© 2026 ${CONFIG.BRAND_NAME}. Independent Food Literacy Project.</div>
+            <div>© 2026 ${CONFIG.BRAND_NAME}.</div>
             <div>Built with Vite and vanilla JS.</div>
           </div>
         </div>

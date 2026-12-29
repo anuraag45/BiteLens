@@ -1,7 +1,7 @@
 /* ==========================================================================
    BiteLens Web Application - Functional Health & Nutritional Profile Engine
    Features:
-   1. BMI Calculator: Indian Consensus Cutoffs (Misra et al. 2009) vs. Standard WHO (2004)
+   1. BMI Calculator: Indian Consensus Cutoffs (2009) vs. Standard WHO (2004)
    2. Calorie & TDEE Calculator: Mifflin-St Jeor Equation with Macronutrient Splits
    3. Pediatric Safety Gating: Clinically gates adult BMI and deficit goals for age < 18
    4. Localized Onboarding: Stores profile in localStorage to drive all "For You" scores
@@ -31,7 +31,7 @@ export function calculateBMI(weightKg, heightM) {
 
 /**
  * Gets BMI Category based on cutoff mode and age.
- * Cites Indian Consensus Guidelines (Misra et al. 2009 / Ministry of Health India) vs WHO.
+ * Cites Indian Consensus Guidelines (2009 / Ministry of Health India) vs WHO.
  */
 export function getBMICategory(bmi, isAsianCutoff = false, ageYears = 25) {
   if (ageYears < 18) {
@@ -44,7 +44,7 @@ export function getBMICategory(bmi, isAsianCutoff = false, ageYears = 25) {
   }
 
   if (isAsianCutoff) {
-    // Indian Consensus Guidelines (Misra et al. 2009)
+    // Indian Consensus Guidelines (2009)
     if (bmi < 18.0) return { category: "Underweight", color: "#4A7B9D", text: "BMI is below the healthy threshold (< 18.0 kg/m²) under Indian consensus guidelines." };
     if (bmi <= 22.9) return { category: "Normal", color: "#2D6A4F", text: "BMI falls within the healthy weight range (18.0–22.9 kg/m²) under Indian consensus guidelines." };
     if (bmi <= 24.9) return { category: "Overweight (at risk)", color: "#D97706", text: "BMI indicates overweight / increased cardiometabolic risk (23.0–24.9 kg/m²)." };

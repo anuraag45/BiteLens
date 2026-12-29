@@ -6,7 +6,7 @@ Build a **multi-page marketing/demo website** for "Pink" (working name — not f
 
 This website is a **college demo/presentation deliverable**, not a production product site. Its sole purpose is to advertise the app concept and its planned features. It does **not** need real backend functionality for the app itself (no real scanning, no real user accounts, no real database of products) — except for two genuinely functional calculator tools specified in Section 5, which must work for real, with correct formulas.
 
-**Do not invent or assume any information not provided in this prompt.** If a section of content is ambiguous, prefer clearly-labeled placeholder text (e.g., "[Team bio — replace with real content]") over fabricating specifics (no invented user counts, ratings, testimonials, press mentions, or partnership claims).
+**Do not invent or assume any information not provided in this prompt.** If a section of content is ambiguous, prefer clearly-labeled placeholder text (e.g., "[Project summary — replace with real content]") over fabricating specifics (no invented user counts, ratings, testimonials, press mentions, or partnership claims).
 
 ---
 
@@ -73,7 +73,7 @@ Use a numbered/step visual layout (cards or a vertical/horizontal stepper), not 
 ### 4.5 Calorie Calculator (`/calorie-calculator`) — FUNCTIONAL, see Section 5.2
 
 ### 4.6 Science / Methodology (`/science`)
-This page exists to build credibility with a technical/academic audience (your professor). Cover, in plain but precise language:
+Explain how the scanner works in plain language.
 - The Health Score draws on the **NOVA food classification framework** (processing-level tiers) combined with **nutrient-threshold flags** (saturated fat, sugar, sodium).
 - Explicitly state: **India does not currently have a finalized, mandatory front-of-pack nutrition rating standard.** Pink's Health Score is presented as an independent, transparent heuristic — not an official FSSAI rating, not a medical or diagnostic tool.
 - Every score or additive flag is intended to trace back to a publicly disclosed source (the product's own label, FSSAI's published functional-class/limit information, or cited research) — never an unsourced claim.
@@ -81,7 +81,6 @@ This page exists to build credibility with a technical/academic audience (your p
 
 ### 4.7 About (`/about`)
 - Short vision/mission statement (translate ingredient lists and processing levels into plain language so people don't have to guess what they're eating).
-- Team section: founder names and roles as **[Placeholder — insert real names/roles/photos]** rather than inventing bios. Structure the layout (4 cards) so real content can be dropped in.
 - Optional: a short "why we're building this" narrative section, generic enough not to require unconfirmed specifics.
 
 ### 4.8 Contact (`/contact`)
@@ -162,5 +161,5 @@ The BMI and Calorie calculators must each carry their own short disclaimer (see 
   `TDEE = 1,648.75 × 1.55 (moderately active) = 2,555.6 kcal`
   Expect BMR ≈ 1,649 kcal and TDEE ≈ 2,556 kcal. If the built calculator produces different numbers for these exact inputs, the formula implementation has a bug.
 - Fully responsive across mobile/tablet/desktop.
-- Clean, organized file/folder structure suitable for a student project walkthrough (a professor may ask to see the code).
+- Clean, organized file/folder structure for easy maintenance.
 - Consistent design system (colors, type, spacing, components) applied uniformly across all pages — no page should look visually disconnected from the rest.

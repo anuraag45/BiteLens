@@ -48,7 +48,7 @@ if (success) {
   process.exit(1);
 }
 
-console.log("\n=== TESTING INDIAN CONSENSUS BMI CUTOFFS (Misra et al. 2009) ===");
+console.log("\n=== TESTING INDIAN CONSENSUS BMI CUTOFFS (2009) ===");
 // Underweight < 18.0
 const underAsian = getBMICategory(17.5, true, 25);
 if (underAsian.category !== "Underweight") {

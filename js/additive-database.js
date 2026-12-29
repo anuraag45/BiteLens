@@ -207,7 +207,7 @@ export const ADDITIVE_DATABASE = [
       { category: "Carbonated Fruit Beverages", limit: "100 mg/kg" },
       { category: "Extruded Namkeen Snacks", limit: "100 mg/kg" }
     ],
-    evidenceConcern: "Southampton study (McCann et al. 2007, The Lancet) established an association between synthetic azo dyes including Tartrazine and increased hyperactivity in children. The European Union mandates the warning label: 'May have an adverse effect on activity and attention in children.'",
+    evidenceConcern: "A 2007 study established an association between synthetic azo dyes including Tartrazine and increased hyperactivity in children. The European Union mandates the warning label: 'May have an adverse effect on activity and attention in children.'",
     plainText: "Bright synthetic neon yellow dye linked to behavioral hyperactivity in sensitive children in clinical trials.",
     commonFoods: "Cheese balls, yellow jelly candies, lemon sodas, packaged turmeric-colored namkeen.",
     translations: {
@@ -279,7 +279,7 @@ export const ADDITIVE_DATABASE = [
       { category: "Ice Cream & Frozen Desserts", limit: "GMP" },
       { category: "Processed Meat & Plant Milks", limit: "GMP" }
     ],
-    evidenceConcern: "Contested scientific evidence: Degraded carrageenan (poligeenan) induces intestinal ulceration in rodent models; food-grade high-molecular carrageenan is permitted by FSSAI and JECFA, although preliminary in vitro and animal models suggest possible mucosal barrier disruption (Martino et al. 2017). Human clinical evidence remains limited, but cautious moderation is advised for inflammatory bowel disease (IBD) patients.",
+    evidenceConcern: "Contested scientific evidence: Degraded carrageenan (poligeenan) induces intestinal ulceration in rodent models; food-grade high-molecular carrageenan is permitted by FSSAI and JECFA, although preliminary in vitro and animal models suggest possible mucosal barrier disruption. Human clinical evidence remains limited, but cautious moderation is advised for inflammatory bowel disease (IBD) patients.",
     plainText: "Seaweed-derived gelling agent used to thicken almond milk and ice creams. Subject to contested gastrointestinal inflammation debates.",
     commonFoods: "Plant milks (almond, oat), chocolate milks, low-fat cottage cheese, ice creams.",
     translations: {
@@ -326,7 +326,7 @@ export const ADDITIVE_DATABASE = [
       { category: "Bakery Goods & Biscuits", limit: "750 mg/kg" },
       { category: "Dairy Desserts & Yogurts", limit: "400 mg/kg" }
     ],
-    evidenceConcern: "Chlorinated sucrose derivative that is 600x sweeter than sugar without calories. Helps reduce sugar intake, but emerging microbiome research (Suez et al. 2014, Cell) notes potential alteration of gut flora composition.",
+    evidenceConcern: "Chlorinated sucrose derivative that is 600x sweeter than sugar without calories. Helps reduce sugar intake, but emerging microbiome research from 2014 notes potential alteration of gut flora composition.",
     plainText: "Zero-calorie chemical sweetener 600x sweeter than sugar, common in diet sodas and protein bars.",
     commonFoods: "Diet colas, zero-sugar energy drinks, sugar-free protein supplements.",
     translations: {

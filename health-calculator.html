@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Health Calculators — BMI & Calorie TDEE (Tabs) — BiteLens</title>
-  <meta name="description" content="Interactive health calculators: Body Mass Index (BMI) with South Asian cutoffs and Mifflin-St Jeor Calorie & TDEE expenditure.">
+  <meta name="description" content="Interactive health calculators: Body Mass Index (BMI) with South Asian cutoffs and daily calorie estimates.">
   <link rel="stylesheet" href="./styles/main.css">
   <style>
     .calc-tabs-header {
@@ -66,7 +66,7 @@
         </div>
         <h1 class="hero-title">Health & Metabolic Calculators</h1>
         <p class="hero-subtitle" style="max-width: 600px; margin: 0 auto;">
-          Calculate your Body Mass Index (with South Asian specific cutoffs) and estimate your resting & active caloric burn via the clinically validated Mifflin-St Jeor formula.
+          Calculate your Body Mass Index (with South Asian specific cutoffs) and estimate your resting & active caloric burn via a formula based on age, height, weight, and sex.
         </p>
       </div>
     </section>
@@ -142,7 +142,7 @@
               <div class="form-group" style="margin-top: 1.5rem; background: rgba(241, 245, 249, 0.9); padding: 1rem; border-radius: var(--radius-sm); border: 1px solid var(--color-border);">
                 <label class="switch-label">
                   <input type="checkbox" id="asian-cutoff-toggle" class="switch-input" checked>
-                  <span><strong>Use Indian Consensus BMI Cutoffs (Misra et al. 2009)</strong></span>
+                  <span><strong>Use Indian Consensus BMI Cutoffs (2009)</strong></span>
                 </label>
                 <p style="font-size: 0.82rem; margin-top: 0.4rem; color: var(--color-text-muted); line-height: 1.45;">
                   Indian consensus guidelines establish lower cardiometabolic action thresholds: <strong>Normal: 18.0–22.9 kg/m²</strong>, <strong>Overweight: 23.0–24.9 kg/m²</strong>, and <strong>Obesity: ≥ 25.0 kg/m²</strong>.
@@ -312,7 +312,7 @@
 
             <!-- Disclaimer -->
             <div class="disclaimer-box">
-              <strong>Disclaimer:</strong> Caloric expenditure models are estimates based on standardized population regression formulas (Mifflin-St Jeor, 1990). Individual metabolism varies based on hormonal profile, genetics, and lean muscle mass.
+              <strong>Disclaimer:</strong> Caloric expenditure models are estimates based on standardized population regression formulas. Individual metabolism varies based on hormonal profile, genetics, and lean muscle mass.
             </div>
 
           </div>

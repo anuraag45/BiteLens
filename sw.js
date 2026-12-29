@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bitelens-pwa-v6';
+const CACHE_NAME = 'bitelens-pwa-v7';
 const shell = ['/', '/scan', '/compare', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', event => {

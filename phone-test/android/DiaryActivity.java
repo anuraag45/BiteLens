@@ -93,7 +93,7 @@ public final class DiaryActivity extends Activity {
    conn=(javax.net.ssl.HttpsURLConnection)url.openConnection();
    conn.setConnectTimeout(6000);conn.setReadTimeout(8500);
    conn.setInstanceFollowRedirects(false);
-   conn.setRequestProperty("User-Agent","BiteLens/3.0 (https://github.com/anuraag45/BiteLens)");
+   conn.setRequestProperty("User-Agent","BiteLens/3.0 (https://bitelenss.vercel.app)");
    int status=conn.getResponseCode();
    if(status!=200)return response(status==404?404:status==429?429:502,new ByteArrayInputStream(new byte[0]));
    try(InputStream in=conn.getInputStream()){
